@@ -19,8 +19,8 @@ def _draft(direction: str = "above", threshold: float = 2.0, horizon: int = 5,
         horizon_days=horizon,
         probability=p,
         evidence=[
-            EvidenceItem(kind="technical", description="a", source_ref="x"),
-            EvidenceItem(kind="technical", description="b", source_ref="y"),
+            EvidenceItem(kind="technical", description="evidence one", source_ref="x"),
+            EvidenceItem(kind="technical", description="evidence two", source_ref="y"),
         ],
         reasoning_summary="s",
     )
