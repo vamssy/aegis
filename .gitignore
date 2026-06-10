@@ -29,3 +29,4 @@ data/cache/
 
 # Personal files
 *.pdf
+*.tsbuildinfo
