@@ -44,6 +44,7 @@ class SessionConfig:
     narrative_enabled: bool = True
     stream_events: bool = False  # DbEventSink for the live viewer
     check_monthly_cap: bool = False  # live mode only
+    blind: Any = None  # BlindContext | None (FR-CONTAM-2)
 
 
 @dataclass
@@ -154,6 +155,7 @@ async def run_session(
                 reflection_search=reflection_search,
                 event_sink=sink,
                 narrative_enabled=cfg.narrative_enabled,
+                blind=cfg.blind,
             )
             try:
                 return await run_debate(ticker, as_of, deps, repos)

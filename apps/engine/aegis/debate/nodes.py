@@ -80,6 +80,7 @@ class DebateDeps:
     reflection_search: ReflectionSearchFn | None = None
     event_sink: EventSink = field(default_factory=NullEventSink)
     narrative_enabled: bool = True
+    blind: Any = None  # BlindContext | None (FR-CONTAM-2)
 
 
 def get_deps(config: RunnableConfig) -> DebateDeps:
@@ -109,6 +110,18 @@ def _meta(deps: DebateDeps, agent_id: str, stage: Stage, state: DebateState) -> 
         seed=deps.seed,
         debate_key=state["ticker"],
     )
+
+
+def _payload(deps: DebateDeps, obj: dict[str, Any]) -> str:
+    """Stage payloads pass through the blind scrubber when blind mode is on."""
+    raw = json.dumps(obj)
+    return deps.blind.scrub_json_payload(raw) if deps.blind is not None else raw
+
+
+def _display_ticker(deps: DebateDeps, ticker: str) -> str:
+    if deps.blind is not None:
+        return deps.blind.to_pseudo.get(ticker, ticker)
+    return ticker
 
 
 async def _with_stage_guard(coro_factory, stage: str, agent_id: str | None):
@@ -155,12 +168,14 @@ def make_propose_node(agent_id: str):
                 broker=deps.broker,
                 agent_id=agent_id,
                 search_reflections=deps.reflection_search,
+                blind=deps.blind,
             )
         )
-        payload = json.dumps(
+        payload = _payload(
+            deps,
             {
                 "task": "propose",
-                "ticker": state["ticker"],
+                "ticker": _display_ticker(deps, state["ticker"]),
                 "as_of": state["as_of"],
                 "reference_close": state["reference_close"],
                 "instructions": (
@@ -238,10 +253,11 @@ def make_rebut_node(agent_id: str):
         ]
         if not peers:
             return {}
-        payload = json.dumps(
+        payload = _payload(
+            deps,
             {
                 "task": "rebut",
-                "ticker": state["ticker"],
+                "ticker": _display_ticker(deps, state["ticker"]),
                 "as_of": state["as_of"],
                 "peers": peers,
                 "instructions": (
@@ -285,10 +301,11 @@ def make_revise_node(agent_id: str):
             for r in rebuttals:
                 if r["target_agent"] == agent_id:
                     attacks.append({**r, "from_agent": author})
-        payload = json.dumps(
+        payload = _payload(
+            deps,
             {
                 "task": "revise",
-                "ticker": state["ticker"],
+                "ticker": _display_ticker(deps, state["ticker"]),
                 "as_of": state["as_of"],
                 "proposal": record["proposal"],
                 "attacks": attacks,
@@ -368,7 +385,9 @@ async def critique(state: DebateState, config: RunnableConfig) -> dict[str, Any]
         }
     if not transcript:
         return {"errors": [{"stage": "critique", "agent_id": None, "error": "no commits to critique"}]}
-    payload = json.dumps({"task": "critique", "ticker": state["ticker"], "transcript": transcript})
+    payload = _payload(
+        deps, {"task": "critique", "ticker": _display_ticker(deps, state["ticker"]), "transcript": transcript}
+    )
 
     async def run():
         return await run_agent_stage(
@@ -414,7 +433,8 @@ async def synthesize(state: DebateState, config: RunnableConfig) -> dict[str, An
         a: d.probability for a, d in drafts.items() if d.claim == claim
     }
     for agent_id in agents_needing_alignment(drafts, claim):
-        payload = json.dumps(
+        payload = _payload(
+            deps,
             {
                 "task": "align",
                 "claim": claim.model_dump(mode="json"),
@@ -451,7 +471,8 @@ async def synthesize(state: DebateState, config: RunnableConfig) -> dict[str, An
 
     memo: str | None = None
     if deps.narrative_enabled:
-        memo_payload = json.dumps(
+        memo_payload = _payload(
+            deps,
             {
                 "task": "narrative",
                 "claim": claim.model_dump(mode="json"),

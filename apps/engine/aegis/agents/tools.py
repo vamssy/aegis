@@ -67,6 +67,7 @@ class ToolContext:
     broker: DataBroker
     agent_id: str
     search_reflections: ReflectionSearchFn | None = None
+    blind: Any = None  # BlindContext | None — pseudonymizes the agent-facing boundary
 
 
 class ToolRegistry:
@@ -92,8 +93,16 @@ class ToolRegistry:
                 f"agent '{self._ctx.agent_id}' may not call '{name}' "
                 f"(allowed: {sorted(self.allowed())})"
             )
+        result = self._execute_real(name, args)
+        if self._ctx.blind is not None:
+            result = self._ctx.blind.scrub(result)
+        return result
+
+    def _execute_real(self, name: str, args: dict[str, Any]) -> Any:
         broker = self._ctx.broker
         ticker = args.get("ticker", "")
+        if self._ctx.blind is not None and ticker:
+            ticker = self._ctx.blind.real_ticker(ticker)
         if name == "get_price_history":
             df = broker.get_price_history(ticker).tail(30)
             return [
