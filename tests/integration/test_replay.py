@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from tests.conftest import REPO_ROOT, requires_db
 
 from aegis.core.calendar import TradingCalendar
 from aegis.data.broker import ProviderBundle
@@ -20,14 +21,17 @@ from aegis.ledger.repos import Repos
 from aegis.llm.mock import MockLLMClient
 from aegis.replay.loop import ReplayConfig, run_replay
 from aegis.settings import get_settings
-from tests.conftest import REPO_ROOT, requires_db
 
 pytestmark = [pytest.mark.db, requires_db]
 
 UNIVERSE = ["AAPL", "MSFT", "NVDA", "GOOGL", "JPM", "XOM"]
 SECTORS = {
-    "AAPL": "technology", "MSFT": "technology", "NVDA": "technology",
-    "GOOGL": "communication", "JPM": "financials", "XOM": "energy",
+    "AAPL": "technology",
+    "MSFT": "technology",
+    "NVDA": "technology",
+    "GOOGL": "communication",
+    "JPM": "financials",
+    "XOM": "energy",
 }
 
 
@@ -150,6 +154,7 @@ async def test_blind_replay_scrubs_agent_facing_text(
 
     # agent-facing news text inside transcripts is pseudonymized
     import json as _json
+
     rows = repos.db.fetch_all(
         """
         select d.state from debates d join sessions s on s.id = d.session_id

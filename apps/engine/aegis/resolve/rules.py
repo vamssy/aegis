@@ -7,9 +7,10 @@ threshold_pct is signed: target = reference_close × (1 + threshold_pct/100).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Mapping
+from typing import Any
 
 from aegis.core.types import ClaimType, Outcome
 
@@ -88,9 +89,7 @@ def resolve_touch_within_horizon(
     if len(missing) / len(horizon_days) > MAX_MISSING_FRACTION:
         detail["void_reason"] = "halt: >50% of horizon days missing prices"
         return Verdict(Outcome.VOID, None, detail)
-    last_close = next(
-        (closes[d] for d in reversed(horizon_days) if d in closes), None
-    )
+    last_close = next((closes[d] for d in reversed(horizon_days) if d in closes), None)
     if last_close is None:
         detail["void_reason"] = "no prices in horizon window"
         return Verdict(Outcome.VOID, None, detail)

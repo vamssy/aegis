@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from tests.conftest import requires_db
 
 from aegis.core.calendar import TradingCalendar
 from aegis.core.types import Outcome
@@ -18,16 +19,13 @@ from aegis.data.providers.synthetic import (
 from aegis.ledger.models import PredictionRecord
 from aegis.ledger.repos import Repos
 from aegis.resolve.engine import resolve_due
-from tests.conftest import requires_db
 
 pytestmark = [pytest.mark.db, requires_db]
 
 AS_OF = date(2026, 3, 12)
 
 
-def test_hand_built_prediction_resolves(
-    repos: Repos, experiment_id: str, tmp_path: Path
-) -> None:
+def test_hand_built_prediction_resolves(repos: Repos, experiment_id: str, tmp_path: Path) -> None:
     calendar = TradingCalendar()
     bundle = ProviderBundle(
         prices=SyntheticPriceProvider(calendar),

@@ -19,9 +19,7 @@ def make_reflection_search(
     def search(agent_id: str, query: str) -> list[dict[str, Any]]:
         if not query.strip():
             return []
-        matches = repos.reflections.search(
-            agent_id, experiment_id, embedder.embed(query), k=k
-        )
+        matches = repos.reflections.search(agent_id, experiment_id, embedder.embed(query), k=k)
         out = []
         for m in matches:
             body = m["body"] or {}

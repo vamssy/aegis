@@ -51,9 +51,7 @@ class BlindContext:
             pseudo = to_pseudo[ticker]
             names = [ticker, *aliases.get(ticker, [])]
             for name in sorted(names, key=len, reverse=True):
-                patterns.append(
-                    (re.compile(rf"\b{re.escape(name)}\b", re.IGNORECASE), pseudo)
-                )
+                patterns.append((re.compile(rf"\b{re.escape(name)}\b", re.IGNORECASE), pseudo))
         return cls(
             as_of=as_of,
             to_pseudo=to_pseudo,

@@ -134,7 +134,7 @@ async def _with_stage_guard(coro_factory, stage: str, agent_id: str | None):
             last_exc = exc
         except BudgetExceededError:
             raise
-        except Exception as exc:  # noqa: BLE001 — sibling nodes must complete
+        except Exception as exc:
             last_exc = exc
     return None, {"stage": stage, "agent_id": agent_id, "error": str(last_exc)}
 
@@ -182,7 +182,7 @@ def make_propose_node(agent_id: str):
                     "Use your tools (max 6 calls), check your reflections, then output "
                     "a JSON Proposal: {draft: PredictionDraft, thesis, reflection_note}."
                 ),
-            }
+            },
         )
 
         async def run():
@@ -200,7 +200,11 @@ def make_propose_node(agent_id: str):
 
         result, err = await _with_stage_guard(run, "propose", agent_id)
         if err or result is None or result.output is None:
-            error = err or {"stage": "propose", "agent_id": agent_id, "error": result.error if result else "unknown"}
+            error = err or {
+                "stage": "propose",
+                "agent_id": agent_id,
+                "error": result.error if result else "unknown",
+            }
             return {"errors": [error]}
         proposal: Proposal = result.output
         draft = proposal.draft
@@ -210,9 +214,7 @@ def make_propose_node(agent_id: str):
             allowed_extra=[draft.probability, draft.threshold_pct, float(draft.horizon_days)],
         )
         reflections = result.tool_outputs.get("search_reflections") or []
-        reflections_used = [
-            r["id"] for r in reflections if isinstance(r, dict) and r.get("id")
-        ]
+        reflections_used = [r["id"] for r in reflections if isinstance(r, dict) and r.get("id")]
         record = {
             "proposal": proposal.model_dump(mode="json"),
             "fabrication_flag": fabricated,
@@ -221,8 +223,9 @@ def make_propose_node(agent_id: str):
             "tool_outputs": result.tool_outputs,
             "repairs_used": result.repairs_used,
         }
-        deps.event_sink.emit("propose", agent_id, {"proposal": record["proposal"],
-                                                   "fabrication_flag": fabricated})
+        deps.event_sink.emit(
+            "propose", agent_id, {"proposal": record["proposal"], "fabrication_flag": fabricated}
+        )
         return {"proposals": {agent_id: record}}
 
     return propose
@@ -247,7 +250,11 @@ def make_rebut_node(agent_id: str):
         if agent_id not in state.get("proposals", {}):
             return {}
         peers = [
-            {"agent_id": peer, "thesis": rec["proposal"]["thesis"], "draft": rec["proposal"]["draft"]}
+            {
+                "agent_id": peer,
+                "thesis": rec["proposal"]["thesis"],
+                "draft": rec["proposal"]["draft"],
+            }
             for peer, rec in state["proposals"].items()
             if peer != agent_id
         ]
@@ -264,7 +271,7 @@ def make_rebut_node(agent_id: str):
                     "For each peer, attack the SINGLE weakest evidence item "
                     "(<=80 words, severity 1-5). Output JSON {rebuttals: [...]}."
                 ),
-            }
+            },
         )
 
         async def run():
@@ -281,7 +288,11 @@ def make_rebut_node(agent_id: str):
 
         result, err = await _with_stage_guard(run, "rebut", agent_id)
         if err or result is None or result.output is None:
-            error = err or {"stage": "rebut", "agent_id": agent_id, "error": result.error if result else "unknown"}
+            error = err or {
+                "stage": "rebut",
+                "agent_id": agent_id,
+                "error": result.error if result else "unknown",
+            }
             return {"errors": [error]}
         bundle = result.output.model_dump(mode="json")
         deps.event_sink.emit("rebut", agent_id, bundle)
@@ -313,7 +324,7 @@ def make_revise_node(agent_id: str):
                     "Accept or reject each attack with one sentence, then commit your "
                     "final prediction. Output JSON {final, responses, revision_note}."
                 ),
-            }
+            },
         )
 
         async def run():
@@ -330,7 +341,11 @@ def make_revise_node(agent_id: str):
 
         result, err = await _with_stage_guard(run, "revise", agent_id)
         if err or result is None or result.output is None:
-            error = err or {"stage": "revise", "agent_id": agent_id, "error": result.error if result else "unknown"}
+            error = err or {
+                "stage": "revise",
+                "agent_id": agent_id,
+                "error": result.error if result else "unknown",
+            }
             return {"errors": [error]}
         revision: Revision = result.output
         p_initial = float(record["proposal"]["draft"]["probability"])
@@ -351,8 +366,11 @@ def make_revise_node(agent_id: str):
         deps.event_sink.emit(
             "revise",
             agent_id,
-            {"revision_note": revision.revision_note, "p_initial": p_initial,
-             "p_final": revision.final.probability},
+            {
+                "revision_note": revision.revision_note,
+                "p_initial": p_initial,
+                "p_final": revision.final.probability,
+            },
         )
         return {"revisions": {agent_id: dump}}
 
@@ -384,9 +402,16 @@ async def critique(state: DebateState, config: RunnableConfig) -> dict[str, Any]
             "p_moved": revision["p_initial"] != revision["p_final"],
         }
     if not transcript:
-        return {"errors": [{"stage": "critique", "agent_id": None, "error": "no commits to critique"}]}
+        return {
+            "errors": [{"stage": "critique", "agent_id": None, "error": "no commits to critique"}]
+        }
     payload = _payload(
-        deps, {"task": "critique", "ticker": _display_ticker(deps, state["ticker"]), "transcript": transcript}
+        deps,
+        {
+            "task": "critique",
+            "ticker": _display_ticker(deps, state["ticker"]),
+            "transcript": transcript,
+        },
     )
 
     async def run():
@@ -404,7 +429,11 @@ async def critique(state: DebateState, config: RunnableConfig) -> dict[str, Any]
 
     result, err = await _with_stage_guard(run, "critique", "critic")
     if err or result is None or result.output is None:
-        error = err or {"stage": "critique", "agent_id": "critic", "error": result.error if result else "unknown"}
+        error = err or {
+            "stage": "critique",
+            "agent_id": "critic",
+            "error": result.error if result else "unknown",
+        }
         return {"errors": [error]}
     weights = deps.scoring_config.get("critic_rubric_weights", {})
     critic_dump: dict[str, Any] = {}
@@ -427,7 +456,9 @@ async def synthesize(state: DebateState, config: RunnableConfig) -> dict[str, An
         for agent_id, rev in state.get("revisions", {}).items()
     }
     if not drafts:
-        return {"errors": [{"stage": "synthesize", "agent_id": None, "error": "no committed drafts"}]}
+        return {
+            "errors": [{"stage": "synthesize", "agent_id": None, "error": "no committed drafts"}]
+        }
     claim = designate_modal_claim(drafts)
     aligned_probs: dict[str, float] = {
         a: d.probability for a, d in drafts.items() if d.claim == claim
@@ -440,7 +471,7 @@ async def synthesize(state: DebateState, config: RunnableConfig) -> dict[str, An
                 "claim": claim.model_dump(mode="json"),
                 "own_draft": drafts[agent_id].model_dump(mode="json"),
                 "instructions": "State your probability for the designated claim. JSON {probability}.",
-            }
+            },
         )
 
         async def run(payload: str = payload, agent_id: str = agent_id):
@@ -461,7 +492,9 @@ async def synthesize(state: DebateState, config: RunnableConfig) -> dict[str, An
             # fall back: directional flip of its own probability
             own = drafts[agent_id]
             aligned_probs[agent_id] = (
-                own.probability if own.direction == claim.direction else round(1 - own.probability, 3)
+                own.probability
+                if own.direction == claim.direction
+                else round(1 - own.probability, 3)
             )
         else:
             aligned_probs[agent_id] = result.output.probability
@@ -479,7 +512,7 @@ async def synthesize(state: DebateState, config: RunnableConfig) -> dict[str, An
                 "probability": p_house,
                 "weights": weights,
                 "aligned_probabilities": aligned_probs,
-            }
+            },
         )
 
         async def run_memo():

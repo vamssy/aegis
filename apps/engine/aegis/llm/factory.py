@@ -10,9 +10,7 @@ from aegis.settings import Settings
 def make_llm_client(settings: Settings) -> LLMClient:
     if settings.aegis_llm_provider == "anthropic":
         if not settings.anthropic_api_key:
-            raise ValueError(
-                "AEGIS_LLM_PROVIDER=anthropic but ANTHROPIC_API_KEY is not set"
-            )
+            raise ValueError("AEGIS_LLM_PROVIDER=anthropic but ANTHROPIC_API_KEY is not set")
         from aegis.llm.anthropic_client import AnthropicClient
 
         return AnthropicClient(settings.anthropic_api_key)

@@ -21,7 +21,12 @@ BaseRateKey = tuple[str, str, float, int]  # (claim_type, direction, threshold_p
 
 
 def _claim_key(claim: ClaimSpec) -> BaseRateKey:
-    return (claim.claim_type.value, claim.direction, round(claim.threshold_pct, 3), claim.horizon_days)
+    return (
+        claim.claim_type.value,
+        claim.direction,
+        round(claim.threshold_pct, 3),
+        claim.horizon_days,
+    )
 
 
 @dataclass(frozen=True)
@@ -49,13 +54,13 @@ def _claim_true_frequency(closes: np.ndarray, claim: ClaimSpec) -> tuple[float, 
 
     if claim.claim_type is ClaimType.CLOSE_VS_REFERENCE:
         final = closes[h : h + n]
-        hits = final > target if claim.direction == "above" else final < target
+        hits = np.asarray(final > target if claim.direction == "above" else final < target)
     else:  # TOUCH_WITHIN_HORIZON: any close within (t, t+h] beyond the threshold
         windows = np.lib.stride_tricks.sliding_window_view(closes[1:], h)[:n]
         if claim.direction == "above":
-            hits = (windows > target[:, None]).any(axis=1)
+            hits = np.asarray((windows > target[:, None]).any(axis=1))
         else:
-            hits = (windows < target[:, None]).any(axis=1)
+            hits = np.asarray((windows < target[:, None]).any(axis=1))
     return float(np.mean(hits)), int(n)
 
 
@@ -100,4 +105,6 @@ def base_rate_brier(
         raise ValueError("base_rate_brier of empty set")
     if len(outcomes) != len(claims):
         raise ValueError("outcomes and claims must align")
-    return sum(brier(table.rate_for(c), o) for o, c in zip(outcomes, claims)) / len(outcomes)
+    return sum(brier(table.rate_for(c), o) for o, c in zip(outcomes, claims, strict=False)) / len(
+        outcomes
+    )

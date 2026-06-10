@@ -22,9 +22,9 @@ from aegis.data.broker import DataBroker, ProviderBundle, prefetch_prices
 from aegis.data.cache import ParquetCache
 from aegis.debate.schemas import ClaimSpec
 from aegis.debate.session import SessionConfig, run_session
-from aegis.replay.blind import BlindContext
 from aegis.ledger.repos import Repos
 from aegis.llm.base import LLMClient
+from aegis.replay.blind import BlindContext
 from aegis.resolve.engine import resolve_due
 from aegis.scoring.baselines import BaseRateTable, compute_base_rate_table
 from aegis.scoring.brier import PO
@@ -89,8 +89,12 @@ class _BaseRateCache:
                 threshold_pct=float(row["threshold_pct"]),
                 horizon_days=row["horizon_days"],
             )
-            key = (claim.claim_type.value, claim.direction,
-                   round(claim.threshold_pct, 3), claim.horizon_days)
+            key = (
+                claim.claim_type.value,
+                claim.direction,
+                round(claim.threshold_pct, 3),
+                claim.horizon_days,
+            )
             if key not in self._rates:
                 new_claims.append(claim)
         if new_claims:
@@ -135,9 +139,7 @@ async def run_replay(
     t0 = time.monotonic()
     if repos.experiments.exists(cfg.experiment_id):
         if not cfg.resume:
-            raise ValueError(
-                f"experiment '{cfg.experiment_id}' exists; use a new tag or --resume"
-            )
+            raise ValueError(f"experiment '{cfg.experiment_id}' exists; use a new tag or --resume")
     else:
         repos.experiments.create(
             cfg.experiment_id,
@@ -201,9 +203,7 @@ async def run_replay(
             stream_events=False,
             blind=blind_ctx,
         )
-        reflection_search = (
-            reflection_search_factory(broker) if reflection_search_factory else None
-        )
+        reflection_search = reflection_search_factory(broker) if reflection_search_factory else None
         result = await run_session(
             day,
             session_cfg,

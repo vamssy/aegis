@@ -2,13 +2,13 @@
 fabrication checker (FR-AGENT-5)."""
 
 from datetime import date
-from pathlib import Path
 
 import pytest
 
 from aegis.agents.fabrication import check_fabrication
 from aegis.agents.runner import extract_json, run_agent_stage
 from aegis.agents.tools import TOOL_ALLOWLIST, ToolContext, ToolRegistry
+from aegis.core.calendar import TradingCalendar
 from aegis.core.errors import ToolAccessError
 from aegis.core.types import Stage
 from aegis.data.broker import DataBroker, ProviderBundle
@@ -18,7 +18,6 @@ from aegis.data.providers.synthetic import (
     SyntheticNewsProvider,
     SyntheticPriceProvider,
 )
-from aegis.core.calendar import TradingCalendar
 from aegis.debate.schemas import Proposal
 from aegis.llm.base import LLMCallMeta
 from aegis.llm.mock import FaultPlan, MockLLMClient
@@ -43,6 +42,7 @@ def broker(tmp_path_factory: pytest.TempPathFactory) -> DataBroker:
 
 
 # ---- capability separation ----
+
 
 def test_technical_cannot_read_news(broker: DataBroker) -> None:
     registry = ToolRegistry(ToolContext(broker=broker, agent_id="technical"))
@@ -81,21 +81,29 @@ def test_allowed_tools_execute(broker: DataBroker) -> None:
 
 # ---- extract_json ----
 
+
 def test_extract_json_variants() -> None:
     assert extract_json('{"a": 1}') == {"a": 1}
     assert extract_json('```json\n{"a": 1}\n```') == {"a": 1}
     assert extract_json('Here you go:\n{"a": {"b": 2}} trailing') == {"a": {"b": 2}}
-    with pytest.raises(Exception):
+    import json as _json
+
+    with pytest.raises(_json.JSONDecodeError):
         extract_json("no json here")
 
 
 # ---- runner with mock: happy path + repair-retry ----
 
+
 async def test_propose_stage_happy_path(broker: DataBroker) -> None:
     registry = ToolRegistry(ToolContext(broker=broker, agent_id="technical"))
     meta = LLMCallMeta(
-        agent_id="technical", stage=Stage.PROPOSE, ticker="AAPL", as_of=AS_OF,
-        experiment_id="test", debate_key="AAPL",
+        agent_id="technical",
+        stage=Stage.PROPOSE,
+        ticker="AAPL",
+        as_of=AS_OF,
+        experiment_id="test",
+        debate_key="AAPL",
     )
     result = await run_agent_stage(
         MockLLMClient(),
@@ -118,12 +126,14 @@ async def test_propose_stage_happy_path(broker: DataBroker) -> None:
 async def test_repair_retry_on_invalid_json(broker: DataBroker) -> None:
     registry = ToolRegistry(ToolContext(broker=broker, agent_id="technical"))
     meta = LLMCallMeta(
-        agent_id="technical", stage=Stage.PROPOSE, ticker="MSFT", as_of=AS_OF,
-        experiment_id="test", debate_key="MSFT",
+        agent_id="technical",
+        stage=Stage.PROPOSE,
+        ticker="MSFT",
+        as_of=AS_OF,
+        experiment_id="test",
+        debate_key="MSFT",
     )
-    client = MockLLMClient(
-        faults=FaultPlan(invalid_json_first_attempt={("technical", "propose")})
-    )
+    client = MockLLMClient(faults=FaultPlan(invalid_json_first_attempt={("technical", "propose")}))
     result = await run_agent_stage(
         client,
         meta,
@@ -140,12 +150,14 @@ async def test_repair_retry_on_invalid_json(broker: DataBroker) -> None:
 async def test_repair_exhaustion_drops_output(broker: DataBroker) -> None:
     registry = ToolRegistry(ToolContext(broker=broker, agent_id="technical"))
     meta = LLMCallMeta(
-        agent_id="technical", stage=Stage.PROPOSE, ticker="AAPL", as_of=AS_OF,
-        experiment_id="test", debate_key="AAPL",
+        agent_id="technical",
+        stage=Stage.PROPOSE,
+        ticker="AAPL",
+        as_of=AS_OF,
+        experiment_id="test",
+        debate_key="AAPL",
     )
-    client = MockLLMClient(
-        faults=FaultPlan(invalid_json_first_attempt={("technical", "propose")})
-    )
+    client = MockLLMClient(faults=FaultPlan(invalid_json_first_attempt={("technical", "propose")}))
     result = await run_agent_stage(
         client,
         meta,
@@ -162,16 +174,27 @@ async def test_repair_exhaustion_drops_output(broker: DataBroker) -> None:
 
 # ---- determinism ----
 
+
 async def test_mock_proposals_deterministic(broker: DataBroker) -> None:
     async def run() -> Proposal:
         registry = ToolRegistry(ToolContext(broker=broker, agent_id="technical"))
         meta = LLMCallMeta(
-            agent_id="technical", stage=Stage.PROPOSE, ticker="AAPL", as_of=AS_OF,
-            experiment_id="test", seed=7, debate_key="AAPL",
+            agent_id="technical",
+            stage=Stage.PROPOSE,
+            ticker="AAPL",
+            as_of=AS_OF,
+            experiment_id="test",
+            seed=7,
+            debate_key="AAPL",
         )
         result = await run_agent_stage(
-            MockLLMClient(), meta, model="mock", system_prompt="s",
-            user_payload='{"ticker": "AAPL"}', output_model=Proposal, registry=registry,
+            MockLLMClient(),
+            meta,
+            model="mock",
+            system_prompt="s",
+            user_payload='{"ticker": "AAPL"}',
+            output_model=Proposal,
+            registry=registry,
         )
         assert result.output is not None
         return result.output
@@ -182,6 +205,7 @@ async def test_mock_proposals_deterministic(broker: DataBroker) -> None:
 
 
 # ---- fabrication checker ----
+
 
 def test_fabrication_clean_summary() -> None:
     tool_outputs = {"get_indicators": {"rsi_14": 71.2, "sma_20": 187.4}}

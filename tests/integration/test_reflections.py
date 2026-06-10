@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from tests.conftest import REPO_ROOT, requires_db
 
 from aegis.core.calendar import TradingCalendar
 from aegis.data.broker import ProviderBundle
@@ -23,14 +24,17 @@ from aegis.reflect.retriever import make_reflection_search
 from aegis.reflect.writer import ReflectionEngine
 from aegis.replay.loop import ReplayConfig, run_replay
 from aegis.settings import get_settings
-from tests.conftest import REPO_ROOT, requires_db
 
 pytestmark = [pytest.mark.db, requires_db]
 
 UNIVERSE = ["AAPL", "MSFT", "NVDA", "GOOGL", "JPM", "XOM"]
 SECTORS = {
-    "AAPL": "technology", "MSFT": "technology", "NVDA": "technology",
-    "GOOGL": "communication", "JPM": "financials", "XOM": "energy",
+    "AAPL": "technology",
+    "MSFT": "technology",
+    "NVDA": "technology",
+    "GOOGL": "communication",
+    "JPM": "financials",
+    "XOM": "energy",
 }
 
 
@@ -41,15 +45,13 @@ def test_hash_embedder_similarity_structure() -> None:
     c = e.embed("cheap valuation versus peers with margin expansion")
 
     def cos(x: list[float], y: list[float]) -> float:
-        return sum(p * q for p, q in zip(x, y))
+        return sum(p * q for p, q in zip(x, y, strict=False))
 
     assert cos(a, b) > cos(a, c)
     assert len(a) == 1024
 
 
-async def test_replay_with_reflections(
-    repos: Repos, experiment_id: str, tmp_path: Path
-) -> None:
+async def test_replay_with_reflections(repos: Repos, experiment_id: str, tmp_path: Path) -> None:
     settings = get_settings()
     calendar = TradingCalendar()
     bundle = ProviderBundle(

@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from tests.conftest import REPO_ROOT, requires_db
 
 from aegis.core.calendar import TradingCalendar
 from aegis.data.broker import DataBroker, ProviderBundle
@@ -19,16 +20,20 @@ from aegis.debate.session import SessionConfig, load_all_prompts, run_session
 from aegis.ledger.repos import Repos
 from aegis.llm.mock import MockLLMClient
 from aegis.settings import get_settings
-from tests.conftest import REPO_ROOT, requires_db
 
 pytestmark = [pytest.mark.db, requires_db]
 
 AS_OF = date(2026, 3, 12)
 UNIVERSE = ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "JPM", "XOM"]
 SECTORS = {
-    "AAPL": "technology", "MSFT": "technology", "NVDA": "technology",
-    "GOOGL": "communication", "AMZN": "consumer", "META": "communication",
-    "JPM": "financials", "XOM": "energy",
+    "AAPL": "technology",
+    "MSFT": "technology",
+    "NVDA": "technology",
+    "GOOGL": "communication",
+    "AMZN": "consumer",
+    "META": "communication",
+    "JPM": "financials",
+    "XOM": "energy",
 }
 
 
@@ -139,9 +144,7 @@ async def test_session_idempotent_per_day(
         calendar,
         sector_map=SECTORS,
     )
-    cfg = SessionConfig(
-        experiment_id=experiment_id, universe=UNIVERSE[:4], sector_map=SECTORS, k=2
-    )
+    cfg = SessionConfig(experiment_id=experiment_id, universe=UNIVERSE[:4], sector_map=SECTORS, k=2)
     kwargs: dict = dict(
         llm=MockLLMClient(),
         broker=broker,

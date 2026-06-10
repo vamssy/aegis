@@ -124,9 +124,7 @@ class ToolRegistry:
         if name == "get_peer_comparison":
             return json.loads(broker.get_peer_comparison(ticker).model_dump_json())
         if name == "get_company_news":
-            return [
-                json.loads(n.model_dump_json()) for n in broker.get_company_news(ticker)[:15]
-            ]
+            return [json.loads(n.model_dump_json()) for n in broker.get_company_news(ticker)[:15]]
         if name == "get_news_sentiment_counts":
             return json.loads(broker.get_news_sentiment_counts(ticker).model_dump_json())
         if name == "search_reflections":

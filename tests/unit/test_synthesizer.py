@@ -4,13 +4,18 @@ import pytest
 
 from aegis.core.types import ClaimType
 from aegis.debate.alignment import agents_needing_alignment, designate_modal_claim
-from aegis.debate.schemas import ClaimSpec, EvidenceItem, PredictionDraft
+from aegis.debate.schemas import EvidenceItem, PredictionDraft
 from aegis.debate.synthesizer import compute_weights, house_probability, rolling_brier
 from aegis.scoring.brier import PO
 
 
-def _draft(direction: str = "above", threshold: float = 2.0, horizon: int = 5,
-           claim_type: ClaimType = ClaimType.CLOSE_VS_REFERENCE, p: float = 0.6) -> PredictionDraft:
+def _draft(
+    direction: str = "above",
+    threshold: float = 2.0,
+    horizon: int = 5,
+    claim_type: ClaimType = ClaimType.CLOSE_VS_REFERENCE,
+    p: float = 0.6,
+) -> PredictionDraft:
     return PredictionDraft(
         ticker="AAPL",
         claim_type=claim_type,
@@ -28,11 +33,15 @@ def _draft(direction: str = "above", threshold: float = 2.0, horizon: int = 5,
 
 # ---- weights ----
 
+
 def test_cold_start_equal_weights() -> None:
     briers = {"technical": (0.20, 10), "fundamental": (0.25, 30), "sentiment": (0.30, 30)}
     w = compute_weights(briers, min_n=20)
-    assert w == {"technical": pytest.approx(1 / 3), "fundamental": pytest.approx(1 / 3),
-                 "sentiment": pytest.approx(1 / 3)}
+    assert w == {
+        "technical": pytest.approx(1 / 3),
+        "fundamental": pytest.approx(1 / 3),
+        "sentiment": pytest.approx(1 / 3),
+    }
 
 
 def test_converged_weights_favor_lower_brier() -> None:
@@ -65,6 +74,7 @@ def test_rolling_brier_window() -> None:
 
 
 # ---- alignment ----
+
 
 def test_modal_claim_majority() -> None:
     drafts = {

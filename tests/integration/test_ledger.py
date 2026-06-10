@@ -4,11 +4,11 @@ from datetime import date
 
 import psycopg
 import pytest
+from tests.conftest import DSN, requires_db
 
 from aegis.core.types import Outcome
 from aegis.ledger.models import PredictionRecord, ResolutionRecord
 from aegis.ledger.repos import Repos
-from tests.conftest import DSN, requires_db
 
 pytestmark = [pytest.mark.db, requires_db]
 
@@ -90,9 +90,7 @@ def test_predictions_append_only_at_db_level(repos: Repos, experiment_id: str) -
     app_dsn = DSN.replace("aegis:aegis@", "aegis_app:aegis_app@")
     with psycopg.connect(app_dsn) as conn, conn.cursor() as cur:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            cur.execute(
-                "update predictions set probability = 0.95 where id = %s", (prediction_id,)
-            )
+            cur.execute("update predictions set probability = 0.95 where id = %s", (prediction_id,))
         conn.rollback()
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             cur.execute("delete from predictions where id = %s", (prediction_id,))

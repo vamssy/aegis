@@ -3,7 +3,7 @@
 Hand-checked against the official NYSE holiday schedule.
 """
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -66,15 +66,15 @@ def test_trading_days_between(cal: TradingCalendar) -> None:
 
 def test_latest_completed_before_close(cal: TradingCalendar) -> None:
     # Tue 2026-06-09 14:00 UTC -> market not yet closed -> Mon 2026-06-08
-    now = datetime(2026, 6, 9, 14, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 6, 9, 14, 0, tzinfo=UTC)
     assert cal.latest_completed(now) == date(2026, 6, 8)
 
 
 def test_latest_completed_after_close(cal: TradingCalendar) -> None:
-    now = datetime(2026, 6, 9, 22, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 6, 9, 22, 0, tzinfo=UTC)
     assert cal.latest_completed(now) == date(2026, 6, 9)
 
 
 def test_latest_completed_weekend(cal: TradingCalendar) -> None:
-    now = datetime(2026, 6, 7, 12, 0, tzinfo=timezone.utc)  # Sunday
+    now = datetime(2026, 6, 7, 12, 0, tzinfo=UTC)  # Sunday
     assert cal.latest_completed(now) == date(2026, 6, 5)

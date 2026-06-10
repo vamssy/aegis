@@ -70,7 +70,7 @@ def test_volume_zscore_spike() -> None:
     assert volume_zscore(df["volume"]) == 0.0
     # with variation in baseline:
     rng = np.random.default_rng(1)
-    volumes2 = list(rng.normal(1_000_000, 50_000, 30)) + [2_000_000.0]
+    volumes2 = [*list(rng.normal(1000000, 50000, 30)), 2000000.0]
     df2 = _ohlcv([100.0] * 31, volumes2)
     assert volume_zscore(df2["volume"]) > 5
 

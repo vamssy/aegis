@@ -26,7 +26,6 @@ from aegis.core.types import P_MAX, P_MIN, Stage
 from aegis.llm.base import (
     LLMRequest,
     LLMResponse,
-    Message,
     TextBlock,
     TokenUsage,
     ToolResultBlock,
@@ -220,7 +219,7 @@ class MockLLMClient:
         """Data-grounded tilt in [-1, 1]."""
         if agent == "technical":
             ind = results.get("get_indicators", {})
-            rsi = float(ind.get("rsi_14", 50.0))
+            float(ind.get("rsi_14", 50.0))
             sma20, sma50 = float(ind.get("sma_20", 1.0)), float(ind.get("sma_50", 1.0))
             ret5 = float(ind.get("ret_5d_pct", 0.0))
             pct_b = float(ind.get("bollinger_pct_b", 0.5))
@@ -245,7 +244,9 @@ class MockLLMClient:
         total = max(int(counts.get("total", 0)), 1)
         polarity = (int(counts.get("positive", 0)) - int(counts.get("negative", 0))) / total
         primary_boost = min(int(counts.get("primary_source_count", 0)) / 3.0, 1.0)
-        return max(-1.0, min(1.0, 0.8 * polarity + 0.2 * primary_boost * (1 if polarity >= 0 else -1)))
+        return max(
+            -1.0, min(1.0, 0.8 * polarity + 0.2 * primary_boost * (1 if polarity >= 0 else -1))
+        )
 
     def _proposal(self, req: LLMRequest) -> dict[str, Any]:
         agent, ticker = req.meta.agent_id, req.meta.ticker
@@ -411,8 +412,18 @@ class MockLLMClient:
                 evidence
             )
             target = evidence[idx]
-            severity = 1 + _h(req.meta.seed, "sev", req.meta.agent_id, peer.get("agent_id"),
-                              req.meta.ticker, req.meta.as_of) % 5
+            severity = (
+                1
+                + _h(
+                    req.meta.seed,
+                    "sev",
+                    req.meta.agent_id,
+                    peer.get("agent_id"),
+                    req.meta.ticker,
+                    req.meta.as_of,
+                )
+                % 5
+            )
             rebuttals.append(
                 {
                     "target_agent": peer.get("agent_id", "unknown"),
@@ -496,7 +507,8 @@ class MockLLMClient:
                     else f"All {n_evidence} evidence items trace to cited tool outputs.",
                 ),
                 "logical_coherence": item(
-                    coherence, "Conclusion follows from the stated evidence chain without contradiction."
+                    coherence,
+                    "Conclusion follows from the stated evidence chain without contradiction.",
                 ),
                 "rebuttal_quality": item(
                     rebuttal_q,

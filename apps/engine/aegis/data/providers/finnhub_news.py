@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import httpx
 
@@ -45,7 +45,7 @@ class FinnhubNewsProvider:
                     headline=row.get("headline", ""),
                     source=row.get("source", "finnhub"),
                     url=row.get("url", ""),
-                    published_at=datetime.fromtimestamp(int(ts), tz=timezone.utc),
+                    published_at=datetime.fromtimestamp(int(ts), tz=UTC),
                     summary=row.get("summary") or None,
                 )
             )

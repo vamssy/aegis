@@ -6,7 +6,7 @@ would corrupt every resolution, hence the golden tests in tests/unit/test_calend
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 
 import pandas as pd
 import pandas_market_calendars as mcal
@@ -55,10 +55,10 @@ class TradingCalendar:
 
     def latest_completed(self, now: datetime | None = None) -> date:
         """The most recent trading day whose close data is available."""
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         today = now.date()
         if self.is_trading_day(today) and now.timetz() >= _COMPLETION_CUTOFF_UTC.replace(
-            tzinfo=timezone.utc
+            tzinfo=UTC
         ):
             return today
         return self.prev_trading_day(today)

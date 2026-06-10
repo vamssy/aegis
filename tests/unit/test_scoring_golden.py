@@ -17,8 +17,8 @@ from aegis.scoring.brier import PO, brier, log_loss, mean_brier, skill_score
 from aegis.scoring.calibration import calibration_bins, ece
 from aegis.scoring.windows import improvement_headline, rolling_series
 
-
 # --- Brier goldens (§13) ---
+
 
 def test_brier_goldens() -> None:
     assert brier(0.7, 1) == pytest.approx(0.09)
@@ -52,6 +52,7 @@ def test_skill_score() -> None:
 
 # --- Calibration goldens ---
 
+
 def test_ece_four_prediction_fixture() -> None:
     # bin [0.65,0.75): conf 0.7, freq 0.5; bin [0.25,0.35): conf 0.3, freq 0.5
     pairs = [PO(0.7, 1), PO(0.7, 0), PO(0.3, 0), PO(0.3, 1)]
@@ -61,8 +62,10 @@ def test_ece_four_prediction_fixture() -> None:
 def test_ece_perfectly_calibrated() -> None:
     # In each bin, empirical frequency equals mean confidence exactly.
     pairs = (
-        [PO(0.8, 1)] * 4 + [PO(0.8, 0)] * 1   # conf .8, freq .8
-        + [PO(0.5, 1)] * 1 + [PO(0.5, 0)] * 1  # conf .5, freq .5
+        [PO(0.8, 1)] * 4
+        + [PO(0.8, 0)] * 1  # conf .8, freq .8
+        + [PO(0.5, 1)] * 1
+        + [PO(0.5, 0)] * 1  # conf .5, freq .5
     )
     assert ece(pairs) == pytest.approx(0.0)
 
@@ -86,6 +89,7 @@ def test_last_bin_inclusive_of_p_max() -> None:
 
 
 # --- Windows + improvement ---
+
 
 def test_rolling_series_count_based() -> None:
     pairs = [PO(0.6, 1)] * 30 + [PO(0.9, 1)] * 5
@@ -136,6 +140,7 @@ def test_bootstrap_ci_reproducible() -> None:
 
 # --- Baselines ---
 
+
 def test_coin_flip_brier_is_quarter() -> None:
     assert coin_flip_brier([PO(0.9, 1), PO(0.1, 0), PO(0.7, 0)]) == pytest.approx(0.25)
 
@@ -151,15 +156,19 @@ def test_base_rate_table_hand_countable() -> None:
     # for this 40-day series at small t... check by hand: t=0: 105 > 102 ✓;
     # t=34 (last anchor): 139 > 136.68 ✓ -> frequency 1.0
     claim = ClaimSpec(
-        claim_type=ClaimType.CLOSE_VS_REFERENCE, direction="above",
-        threshold_pct=2.0, horizon_days=5,
+        claim_type=ClaimType.CLOSE_VS_REFERENCE,
+        direction="above",
+        threshold_pct=2.0,
+        horizon_days=5,
     )
     table = compute_base_rate_table({"UP": _trend_series()}, [claim])
     assert table.rate_for(claim) == pytest.approx(1.0)
     # And the inverse claim is never true.
     below = ClaimSpec(
-        claim_type=ClaimType.CLOSE_VS_REFERENCE, direction="below",
-        threshold_pct=2.0, horizon_days=5,
+        claim_type=ClaimType.CLOSE_VS_REFERENCE,
+        direction="below",
+        threshold_pct=2.0,
+        horizon_days=5,
     )
     table2 = compute_base_rate_table({"UP": _trend_series()}, [below])
     assert table2.rate_for(below) == pytest.approx(0.0)
@@ -171,8 +180,10 @@ def test_base_rate_touch_within_horizon() -> None:
     vals[10] = 105.0
     series = pd.Series(vals)
     claim = ClaimSpec(
-        claim_type=ClaimType.TOUCH_WITHIN_HORIZON, direction="above",
-        threshold_pct=2.0, horizon_days=3,
+        claim_type=ClaimType.TOUCH_WITHIN_HORIZON,
+        direction="above",
+        threshold_pct=2.0,
+        horizon_days=3,
     )
     # anchors t=0..16; touch TRUE iff window (t, t+3] contains index 10 -> t in {7,8,9}
     table = compute_base_rate_table({"X": series}, [claim])
@@ -181,23 +192,32 @@ def test_base_rate_touch_within_horizon() -> None:
 
 def test_base_rate_brier_alignment() -> None:
     claim = ClaimSpec(
-        claim_type=ClaimType.CLOSE_VS_REFERENCE, direction="above",
-        threshold_pct=2.0, horizon_days=5,
+        claim_type=ClaimType.CLOSE_VS_REFERENCE,
+        direction="above",
+        threshold_pct=2.0,
+        horizon_days=5,
     )
-    table = BaseRateTable(rates={("CLOSE_VS_REFERENCE", "above", 2.0, 5): 0.6},
-                          n_observations={("CLOSE_VS_REFERENCE", "above", 2.0, 5): 100})
+    table = BaseRateTable(
+        rates={("CLOSE_VS_REFERENCE", "above", 2.0, 5): 0.6},
+        n_observations={("CLOSE_VS_REFERENCE", "above", 2.0, 5): 100},
+    )
     # two outcomes against q=0.6: (0.6-1)^2=0.16, (0.6-0)^2=0.36 -> mean 0.26
     assert base_rate_brier([1, 0], [claim, claim], table) == pytest.approx(0.26)
 
 
 def test_base_rate_unknown_claim_falls_back_to_half() -> None:
     table = BaseRateTable(rates={}, n_observations={})
-    claim = ClaimSpec(claim_type=ClaimType.CLOSE_VS_REFERENCE, direction="above",
-                      threshold_pct=9.9, horizon_days=21)
+    claim = ClaimSpec(
+        claim_type=ClaimType.CLOSE_VS_REFERENCE,
+        direction="above",
+        threshold_pct=9.9,
+        horizon_days=21,
+    )
     assert table.rate_for(claim) == 0.5
 
 
 # --- Errors on empty sets ---
+
 
 def test_empty_sets_raise() -> None:
     with pytest.raises(ValueError):

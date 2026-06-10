@@ -59,9 +59,9 @@ def bollinger(close: pd.Series, n: int = 20, k: float = 2.0) -> tuple[float, flo
 def atr(df: pd.DataFrame, n: int = 14) -> float:
     high, low, close = df["high"], df["low"], df["close"]
     prev_close = close.shift(1)
-    tr = pd.concat(
-        [high - low, (high - prev_close).abs(), (low - prev_close).abs()], axis=1
-    ).max(axis=1)
+    tr = pd.concat([high - low, (high - prev_close).abs(), (low - prev_close).abs()], axis=1).max(
+        axis=1
+    )
     return float(tr.ewm(alpha=1 / n, adjust=False).mean().iloc[-1])
 
 

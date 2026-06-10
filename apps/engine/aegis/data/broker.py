@@ -32,12 +32,35 @@ from aegis.data.models import (
 from aegis.data.providers.base import FundamentalsProvider, NewsProvider, PriceProvider
 
 _POSITIVE_WORDS = (
-    "beat", "beats", "record", "raise", "raises", "strong", "buyback",
-    "expand", "expands", "growth", "upgrade", "upgrades", "surge",
+    "beat",
+    "beats",
+    "record",
+    "raise",
+    "raises",
+    "strong",
+    "buyback",
+    "expand",
+    "expands",
+    "growth",
+    "upgrade",
+    "upgrades",
+    "surge",
 )
 _NEGATIVE_WORDS = (
-    "scrutiny", "disappoint", "disappoints", "downgrade", "downgrades", "loses",
-    "disruption", "miss", "misses", "fall", "falls", "lawsuit", "probe", "recall",
+    "scrutiny",
+    "disappoint",
+    "disappoints",
+    "downgrade",
+    "downgrades",
+    "loses",
+    "disruption",
+    "miss",
+    "misses",
+    "fall",
+    "falls",
+    "lawsuit",
+    "probe",
+    "recall",
 )
 _PRIMARY_SOURCES = ("company filing", "company statement", "sec", "press release")
 
@@ -95,19 +118,18 @@ class DataBroker:
         """Cached unfiltered frame; network fetch only when needed and allowed."""
         df = self._cache.read(ticker, "prices")
         start = self.as_of - timedelta(days=_PRICE_LOOKBACK_CALENDAR_DAYS)
-        needs_fetch = df is None or df.empty or df["date"].max().date() < self.as_of or df[
-            "date"
-        ].min().date() > start
+        needs_fetch = (
+            df is None
+            or df.empty
+            or df["date"].max().date() < self.as_of
+            or df["date"].min().date() > start
+        )
         if needs_fetch:
             if self._offline:
                 if df is None or df.empty:
-                    raise DataUnavailableError(
-                        f"offline broker has no cached prices for {ticker}"
-                    )
+                    raise DataUnavailableError(f"offline broker has no cached prices for {ticker}")
             else:
-                fetched = self._providers.prices.fetch_prices(
-                    ticker, start, self.as_of
-                )
+                fetched = self._providers.prices.fetch_prices(ticker, start, self.as_of)
                 if df is not None and not df.empty:
                     merged = pd.concat([df, fetched], ignore_index=True)
                     merged = merged.drop_duplicates(subset="date", keep="last")
@@ -179,9 +201,7 @@ class DataBroker:
             ticker=ticker,
             sector=sector,
             peer_tickers=peers,
-            pe_vs_peer_median=(
-                round(own.pe / median_pe, 3) if own.pe and median_pe else None
-            ),
+            pe_vs_peer_median=(round(own.pe / median_pe, 3) if own.pe and median_pe else None),
             revenue_growth_vs_peer_median_pct=(
                 round(own.revenue_growth_yoy_pct - median_growth, 2)
                 if own.revenue_growth_yoy_pct is not None and median_growth is not None

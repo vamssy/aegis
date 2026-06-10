@@ -4,7 +4,8 @@ stored in evolution_reports; verdict stays 'pending' until a human deploys."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace as dc_replace
+from dataclasses import dataclass
+from dataclasses import replace as dc_replace
 from datetime import date
 from typing import Any
 
@@ -108,7 +109,9 @@ async def run_ab_comparison(
     # register both versions + the report (verdict pending until human deploys)
     repos.prompt_versions.ensure(agent_id, old_prompt.body)
     repos.prompt_versions.ensure(
-        agent_id, candidate_body, parent_id=old_prompt.version_id,
+        agent_id,
+        candidate_body,
+        parent_id=old_prompt.version_id,
         change_note=f"evolution candidate ({tag})",
     )
     repos.evolution_reports.insert(

@@ -14,8 +14,8 @@ from pydantic import BaseModel, ValidationError
 from aegis.agents.tools import ToolRegistry
 from aegis.core.errors import BudgetExceededError, ToolAccessError
 from aegis.llm.base import (
-    LLMClient,
     LLMCallMeta,
+    LLMClient,
     LLMRequest,
     Message,
     TextBlock,
@@ -75,7 +75,7 @@ def _compact_validation_errors(exc: ValidationError) -> str:
     return "\n".join(lines)
 
 
-async def run_agent_stage(
+async def run_agent_stage[T: BaseModel](
     llm: LLMClient,
     meta: LLMCallMeta,
     model: str,
@@ -197,9 +197,7 @@ async def run_agent_stage(
             )
 
 
-async def run_stage_with_budget_guard(
-    *args: Any, **kwargs: Any
-) -> StageResult[Any]:
+async def run_stage_with_budget_guard(*args: Any, **kwargs: Any) -> StageResult[Any]:
     """Convenience wrapper turning BudgetExceededError into a StageResult error."""
     try:
         return await run_agent_stage(*args, **kwargs)

@@ -8,7 +8,7 @@ any machine, on any day. Clearly labeled source="synthetic" everywhere.
 from __future__ import annotations
 
 import hashlib
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 
 import numpy as np
 import pandas as pd
@@ -119,8 +119,9 @@ class SyntheticNewsProvider:
                     pool = _NEUTRAL_TEMPLATES
                 template, source, _primary = pool[int(rng.integers(0, len(pool)))]
                 published = datetime.combine(
-                    day, time(11 + int(rng.integers(0, 8)), int(rng.integers(0, 60))),
-                    tzinfo=timezone.utc,
+                    day,
+                    time(11 + int(rng.integers(0, 8)), int(rng.integers(0, 60))),
+                    tzinfo=UTC,
                 )
                 items.append(
                     NewsItem(
@@ -150,7 +151,9 @@ class SyntheticFundamentalsProvider:
             forward_pe=round(pe * (0.85 + rng.random() * 0.2), 1),
             revenue_growth_yoy_pct=round(float(rng.normal(8, 6)), 1),
             gross_margin_pct=round(30 + (_seed("gm", ticker) % 40) + float(rng.normal(0, 1)), 1),
-            operating_margin_pct=round(10 + (_seed("om", ticker) % 25) + float(rng.normal(0, 1)), 1),
+            operating_margin_pct=round(
+                10 + (_seed("om", ticker) % 25) + float(rng.normal(0, 1)), 1
+            ),
             debt_to_equity=round(0.2 + (_seed("de", ticker) % 150) / 100, 2),
             fcf_yield_pct=round(2 + (_seed("fcf", ticker) % 5) + float(rng.normal(0, 0.5)), 2),
             next_earnings_date=self._next_earnings(ticker, as_of),

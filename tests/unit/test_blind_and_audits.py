@@ -27,9 +27,7 @@ def blind() -> BlindContext:
 
 
 def test_pseudonyms_stable_and_unique(blind: BlindContext) -> None:
-    again = BlindContext.create(
-        ["AAPL", "MSFT", "JPM"], {}, AS_OF, seed=42
-    )
+    again = BlindContext.create(["AAPL", "MSFT", "JPM"], {}, AS_OF, seed=42)
     assert blind.to_pseudo == again.to_pseudo  # deterministic
     assert len(set(blind.to_pseudo.values())) == 3  # collision-free
     assert all(p.startswith("EQUITY_") for p in blind.to_pseudo.values())
@@ -47,7 +45,7 @@ def test_scrub_dates_become_relative(blind: BlindContext) -> None:
     text = "earnings on 2026-03-10 and guidance on 2026-03-20"
     scrubbed = blind.scrub_text(text)
     assert "2026-03-10" not in scrubbed
-    assert "D-2" in scrubbed   # two days before as_of
+    assert "D-2" in scrubbed  # two days before as_of
     assert "D+8" in scrubbed
 
 
@@ -65,6 +63,7 @@ def test_real_ticker_roundtrip(blind: BlindContext) -> None:
 
 
 # ---- audits ----
+
 
 def test_murphy_decomposition_identity() -> None:
     rng = np.random.default_rng(3)

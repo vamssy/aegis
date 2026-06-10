@@ -29,7 +29,9 @@ class ParquetCache:
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_parquet(path)
 
-    def coverage(self, ticker: str, dataset: str, date_col: str = "date") -> tuple[date, date] | None:
+    def coverage(
+        self, ticker: str, dataset: str, date_col: str = "date"
+    ) -> tuple[date, date] | None:
         df = self.read(ticker, dataset)
         if df is None or df.empty:
             return None

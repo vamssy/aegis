@@ -33,7 +33,12 @@ class AnthropicClient:
                     blocks.append({"type": "text", "text": block.text})
                 elif isinstance(block, ToolUseBlock):
                     blocks.append(
-                        {"type": "tool_use", "id": block.id, "name": block.name, "input": block.input}
+                        {
+                            "type": "tool_use",
+                            "id": block.id,
+                            "name": block.name,
+                            "input": block.input,
+                        }
                     )
                 elif isinstance(block, ToolResultBlock):
                     blocks.append(
@@ -67,9 +72,7 @@ class AnthropicClient:
             if block.type == "text":
                 content.append(TextBlock(text=block.text))
             elif block.type == "tool_use":
-                content.append(
-                    ToolUseBlock(id=block.id, name=block.name, input=dict(block.input))
-                )
+                content.append(ToolUseBlock(id=block.id, name=block.name, input=dict(block.input)))
         return LLMResponse(
             content=content,
             stop_reason=resp.stop_reason or "end_turn",

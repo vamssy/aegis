@@ -74,8 +74,9 @@ async def critic_drift_audit(
             meta,
             model=critic_model,
             system_prompt=critic_prompt.body,
-            user_payload=json.dumps({"task": "critique", "ticker": row["ticker"],
-                                     "transcript": transcript}),
+            user_payload=json.dumps(
+                {"task": "critique", "ticker": row["ticker"], "transcript": transcript}
+            ),
             output_model=CriticOutput,
             max_tokens=4096,
         )
@@ -84,9 +85,7 @@ async def critic_drift_audit(
         original = state.get("critic", {})
         for agent_id, rubric in result.output.scores.items():
             if agent_id in original:
-                deltas.append(
-                    abs(rubric.composite() - float(original[agent_id]["composite"]))
-                )
+                deltas.append(abs(rubric.composite() - float(original[agent_id]["composite"])))
     mean_delta = float(np.mean(deltas)) if deltas else 0.0
     return {
         "audited": len(sample),

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -37,14 +37,13 @@ class ExperimentRepo:
         )
 
     def exists(self, experiment_id: str) -> bool:
-        return self._db.fetch_one(
-            "select 1 from experiments where id = %s", (experiment_id,)
-        ) is not None
+        return (
+            self._db.fetch_one("select 1 from experiments where id = %s", (experiment_id,))
+            is not None
+        )
 
     def get_config(self, experiment_id: str) -> dict[str, Any] | None:
-        row = self._db.fetch_one(
-            "select config from experiments where id = %s", (experiment_id,)
-        )
+        row = self._db.fetch_one("select config from experiments where id = %s", (experiment_id,))
         return row["config"] if row else None
 
     def update_config(self, experiment_id: str, config: dict[str, Any]) -> None:
@@ -77,9 +76,7 @@ class SessionRepo:
     def __init__(self, db: Db) -> None:
         self._db = db
 
-    def insert(
-        self, experiment_id: str, as_of: date, shortlist: list[dict[str, Any]]
-    ) -> UUID:
+    def insert(self, experiment_id: str, as_of: date, shortlist: list[dict[str, Any]]) -> UUID:
         row = self._db.fetch_one(
             """
             insert into sessions (experiment_id, as_of, status, shortlist, started_at)
@@ -98,10 +95,13 @@ class SessionRepo:
         )
 
     def exists(self, experiment_id: str, as_of: date) -> bool:
-        return self._db.fetch_one(
-            "select 1 from sessions where experiment_id = %s and as_of = %s",
-            (experiment_id, as_of),
-        ) is not None
+        return (
+            self._db.fetch_one(
+                "select 1 from sessions where experiment_id = %s and as_of = %s",
+                (experiment_id, as_of),
+            )
+            is not None
+        )
 
 
 class DebateRepo:
@@ -119,9 +119,7 @@ class DebateRepo:
     def update_state(self, debate_id: UUID, state: dict[str, Any]) -> None:
         """The transcript-of-record is finalized exactly once at persist time;
         the row is created up-front so debate_events can stream against the FK."""
-        self._db.execute(
-            "update debates set state = %s where id = %s", (Jsonb(state), debate_id)
-        )
+        self._db.execute("update debates set state = %s where id = %s", (Jsonb(state), debate_id))
 
 
 class DebateEventRepo:
@@ -172,9 +170,7 @@ class PromptVersionRepo:
         return vid
 
     def get_body(self, version_id: str) -> str | None:
-        row = self._db.fetch_one(
-            "select body from prompt_versions where id = %s", (version_id,)
-        )
+        row = self._db.fetch_one("select body from prompt_versions where id = %s", (version_id,))
         return row["body"] if row else None
 
     def history(self, agent_id: str) -> list[dict[str, Any]]:
@@ -202,10 +198,24 @@ class PredictionRepo:
             returning id
             """,
             (
-                p.debate_id, p.session_id, p.experiment_id, p.agent_id, p.prompt_version,
-                p.ticker, p.claim_type, p.direction, p.threshold_pct, p.horizon_days,
-                p.probability, p.p_initial, p.reference_close, p.as_of, p.resolve_on,
-                Jsonb(p.evidence), p.reasoning_summary, p.reflections_used,
+                p.debate_id,
+                p.session_id,
+                p.experiment_id,
+                p.agent_id,
+                p.prompt_version,
+                p.ticker,
+                p.claim_type,
+                p.direction,
+                p.threshold_pct,
+                p.horizon_days,
+                p.probability,
+                p.p_initial,
+                p.reference_close,
+                p.as_of,
+                p.resolve_on,
+                Jsonb(p.evidence),
+                p.reasoning_summary,
+                p.reflections_used,
                 Jsonb(p.weights_snapshot) if p.weights_snapshot is not None else None,
                 p.fabrication_flag,
             ),
@@ -411,16 +421,23 @@ class AgentScoreRepo:
               ci_low = excluded.ci_low, ci_high = excluded.ci_high
             """,
             (
-                row.experiment_id, row.agent_id, row.window_kind, row.as_of, row.n,
-                row.brier, row.log_loss, row.ece,
+                row.experiment_id,
+                row.agent_id,
+                row.window_kind,
+                row.as_of,
+                row.n,
+                row.brier,
+                row.log_loss,
+                row.ece,
                 Jsonb(row.bins) if row.bins is not None else None,
-                row.vs_baseline_coin, row.vs_baseline_baserate, row.ci_low, row.ci_high,
+                row.vs_baseline_coin,
+                row.vs_baseline_baserate,
+                row.ci_low,
+                row.ci_high,
             ),
         )
 
-    def latest(
-        self, experiment_id: str, agent_id: str, window_kind: str
-    ) -> dict[str, Any] | None:
+    def latest(self, experiment_id: str, agent_id: str, window_kind: str) -> dict[str, Any] | None:
         return self._db.fetch_one(
             """
             select * from agent_scores
@@ -462,7 +479,7 @@ class RunRepo:
         )
 
     def month_to_date_cost(self, now: datetime | None = None) -> float:
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         row = self._db.fetch_one(
             "select coalesce(sum(cost_usd), 0) as total from runs where started_at >= %s",
@@ -475,9 +492,7 @@ class ResearchMetricRepo:
     def __init__(self, db: Db) -> None:
         self._db = db
 
-    def upsert(
-        self, experiment_id: str, metric: str, as_of: date, value: dict[str, Any]
-    ) -> None:
+    def upsert(self, experiment_id: str, metric: str, as_of: date, value: dict[str, Any]) -> None:
         self._db.execute(
             """
             insert into research_metrics (experiment_id, metric, as_of, value)

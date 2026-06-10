@@ -46,9 +46,7 @@ def resolve_due(
         ticker: str = row["ticker"]
         pred_as_of: date = row["as_of"]
         horizon: int = row["horizon_days"]
-        horizon_days = [
-            calendar.add_trading_days(pred_as_of, i) for i in range(1, horizon + 1)
-        ]
+        horizon_days = [calendar.add_trading_days(pred_as_of, i) for i in range(1, horizon + 1)]
         closes: dict[date, float] = {}
         try:
             for d in horizon_days:

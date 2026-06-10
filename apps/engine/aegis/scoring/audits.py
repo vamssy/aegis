@@ -14,8 +14,8 @@ from scipy import stats
 from aegis.scoring.brier import PO, brier
 from aegis.scoring.calibration import calibration_bins
 
-
 # ---------- process–outcome correlation (the flagship research artifact) ----------
+
 
 @dataclass(frozen=True)
 class SpearmanReport:
@@ -60,6 +60,7 @@ def process_outcome_correlation(
 
 
 # ---------- Murphy decomposition & reward hacking ----------
+
 
 @dataclass(frozen=True)
 class MurphyDecomposition:

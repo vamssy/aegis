@@ -5,8 +5,8 @@ self-modification."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 
 from aegis.agents.prompts import PromptVersion
 from aegis.agents.runner import extract_json
@@ -29,7 +29,9 @@ class DistillResult:
     candidate_version_id: str
 
 
-def build_candidate_prompt(current_body: str, amendments: list[dict[str, str]], revision: int) -> str:
+def build_candidate_prompt(
+    current_body: str, amendments: list[dict[str, str]], revision: int
+) -> str:
     rules = "\n".join(f"- {a['rule']}" for a in amendments)
     return (
         f"{current_body.rstrip()}\n\n"
@@ -49,9 +51,7 @@ async def distill(
 ) -> DistillResult:
     reflections = repos.reflections.for_agent(agent_id, experiment_id, polarity="mistake")
     lessons = [
-        (r["body"] or {}).get("lesson", "")
-        for r in reflections
-        if (r["body"] or {}).get("lesson")
+        (r["body"] or {}).get("lesson", "") for r in reflections if (r["body"] or {}).get("lesson")
     ]
     payload = json.dumps({"task": "evolve", "agent_id": agent_id, "lessons": lessons})
     resp = await llm.complete(

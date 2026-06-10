@@ -43,8 +43,11 @@ def calibration_bins(
                 )
             )
         else:
-            bins.append(BinStat(lo=round(lo, 6), hi=round(hi, 6), n=0,
-                                mean_confidence=None, empirical_freq=None))
+            bins.append(
+                BinStat(
+                    lo=round(lo, 6), hi=round(hi, 6), n=0, mean_confidence=None, empirical_freq=None
+                )
+            )
     return bins
 
 

@@ -84,7 +84,9 @@ def test_indicators_identical_with_and_without_future_rows(
 
     # Broker B: cache pre-populated far beyond as_of (as a later replay day would)
     cache_b = ParquetCache(tmp_path / "b")
-    future_frame = provider.fetch_prices("NVDA", AS_OF - timedelta(days=900), AS_OF + timedelta(days=200))
+    future_frame = provider.fetch_prices(
+        "NVDA", AS_OF - timedelta(days=900), AS_OF + timedelta(days=200)
+    )
     cache_b.write("NVDA", "prices", future_frame)
     broker_b = DataBroker(AS_OF, cache_b, bundle, calendar, offline=True)
     ind_b = broker_b.get_indicators("NVDA")

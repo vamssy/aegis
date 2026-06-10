@@ -10,13 +10,13 @@ from typing import Any
 
 import structlog
 
+from aegis.agents.runner import extract_json
 from aegis.core.types import HOUSE_ID, Stage
 from aegis.data.broker import DataBroker
 from aegis.ledger.repos import Repos
 from aegis.llm.base import LLMCallMeta, LLMClient, LLMRequest, Message
 from aegis.reflect.embedder import Embedder
 from aegis.reflect.selector import select_notable
-from aegis.agents.runner import extract_json
 
 log = structlog.get_logger()
 
@@ -29,9 +29,7 @@ def _strip_tickers(text: str, tickers: list[str]) -> str:
 
 
 def embedding_text(body: dict[str, Any]) -> str:
-    return " | ".join(
-        str(body.get(k, "")) for k in ("setup_fingerprint", "diagnosis", "lesson")
-    )
+    return " | ".join(str(body.get(k, "")) for k in ("setup_fingerprint", "diagnosis", "lesson"))
 
 
 class ReflectionEngine:
@@ -132,7 +130,7 @@ class ReflectionEngine:
                     )
                 )
                 body = extract_json(resp.text)
-            except Exception as exc:  # noqa: BLE001 — one bad post-mortem must not kill the batch
+            except Exception as exc:
                 log.warning("reflection_failed", prediction_id=str(row["id"]), error=str(exc))
                 continue
             body["polarity"] = cand.polarity  # selector's polarity is authoritative

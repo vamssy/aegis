@@ -34,7 +34,5 @@ def designate_modal_claim(drafts: dict[str, PredictionDraft]) -> ClaimSpec:
     return candidates[0]
 
 
-def agents_needing_alignment(
-    drafts: dict[str, PredictionDraft], claim: ClaimSpec
-) -> list[str]:
+def agents_needing_alignment(drafts: dict[str, PredictionDraft], claim: ClaimSpec) -> list[str]:
     return sorted(a for a, d in drafts.items() if d.claim != claim)
