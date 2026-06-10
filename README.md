@@ -9,6 +9,7 @@ A **Critic** scores the quality of their reasoning before any outcome is
 knowable. A resolution engine verifies every prediction against market data when
 its horizon expires, and a scoring engine tracks per-agent Brier scores,
 calibration curves, and log loss over time.
+<img width="1512" height="855" alt="image" src="https://github.com/user-attachments/assets/d8286e00-1555-4aa8-9a9e-445876e72f6f" />
 
 The system closes the loop three ways:
 
