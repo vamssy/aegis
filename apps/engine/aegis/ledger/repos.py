@@ -116,6 +116,13 @@ class DebateRepo:
         assert row is not None
         return row["id"]
 
+    def update_state(self, debate_id: UUID, state: dict[str, Any]) -> None:
+        """The transcript-of-record is finalized exactly once at persist time;
+        the row is created up-front so debate_events can stream against the FK."""
+        self._db.execute(
+            "update debates set state = %s where id = %s", (Jsonb(state), debate_id)
+        )
+
 
 class DebateEventRepo:
     def __init__(self, db: Db) -> None:

@@ -19,7 +19,10 @@ grant usage on schema public to anon;
 -- Application role: INSERT+SELECT only on the append-only ledger (FR-LEDGER-1).
 grant select, insert on predictions, resolutions to aegis_app;
 grant select, insert, update on sessions, runs, experiments to aegis_app;
-grant select, insert on debates, debate_events, critic_scores, reflections,
+-- debates.state is written as 'running' up-front (so debate_events can stream
+-- against the FK during the live viewer) and finalized once at persist time.
+grant select, insert, update on debates to aegis_app;
+grant select, insert on debate_events, critic_scores, reflections,
   prompt_versions, agents to aegis_app;
 grant select, insert, update, delete on agent_scores to aegis_app;  -- materialized, rebuildable
 grant usage, select on all sequences in schema public to aegis_app;
