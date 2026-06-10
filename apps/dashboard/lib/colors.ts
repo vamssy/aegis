@@ -10,10 +10,10 @@ export const AGENT_COLORS: Record<string, string> = {
 };
 
 export const AGENT_NAMES: Record<string, string> = {
-  technical: "Tessa",
-  fundamental: "Frank",
-  sentiment: "Sana",
-  house: "House",
+  technical: "Graham",
+  fundamental: "Buffett",
+  sentiment: "Lynch",
+  house: "Dalio",
   critic: "Critic",
 };
 

@@ -144,10 +144,10 @@ create table runs (
 
 -- Seed reference rows
 insert into agents (id, display_name) values
-  ('technical', 'Tessa'),
-  ('fundamental', 'Frank'),
-  ('sentiment', 'Sana'),
-  ('house', 'House'),
+  ('technical', 'Graham'),
+  ('fundamental', 'Buffett'),
+  ('sentiment', 'Lynch'),
+  ('house', 'Dalio'),
   ('critic', 'Critic');
 
 insert into experiments (id, kind, config) values

@@ -47,9 +47,9 @@ CANONICAL_THRESHOLD_PCT = 2.0
 LIVE_EXPERIMENT_ID = "live"
 
 AGENT_DISPLAY_NAMES: dict[str, str] = {
-    "technical": "Tessa",
-    "fundamental": "Frank",
-    "sentiment": "Sana",
-    "house": "House",
+    "technical": "Graham",
+    "fundamental": "Buffett",
+    "sentiment": "Lynch",
+    "house": "Dalio",
     "critic": "Critic",
 }

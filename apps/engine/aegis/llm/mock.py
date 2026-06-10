@@ -229,7 +229,7 @@ class MockLLMClient:
                 + 0.3 * max(-1.0, min(1.0, ret5 / 5.0))
                 + 0.3 * (pct_b - 0.5) * 2
             )
-            # high vol widens outcomes: shrink conviction (per Tessa's own rules)
+            # high vol widens outcomes: shrink conviction (per Graham's own rules)
             return s * max(0.3, 1.0 - vol / 80.0)
         if agent == "fundamental":
             f = results.get("get_fundamentals", {})

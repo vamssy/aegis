@@ -1,7 +1,7 @@
 # Aegis — Agents that keep score
 
 A self-improving multi-agent equity research platform. Three specialist analyst
-agents — **Tessa** (technical), **Frank** (fundamental), **Sana** (sentiment) —
+agents — **Graham** (technical), **Buffett** (fundamental), **Lynch** (sentiment) —
 independently form theses, debate each other through a structured
 **Propose → Rebut → Revise → Commit** protocol, and are forced to commit
 **falsifiable, time-bound, probabilistic predictions** to an append-only ledger.

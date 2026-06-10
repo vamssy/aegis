@@ -26,3 +26,6 @@ data/cache/
 
 # Logs
 *.log
+
+# Personal files
+*.pdf
