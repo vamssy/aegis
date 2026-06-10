@@ -1,0 +1,222 @@
+"""Pydantic schemas for the debate protocol (FR-PRED-*, FR-DEBATE-*).
+
+`PredictionDraft` is what an agent emits (auto-filled fields absent); the system
+promotes it to a full `Prediction` by filling reference_close, agent_id,
+prompt_version, session_id and as_of (FR-PRED-1).
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from aegis.core.types import (
+    ALLOWED_HORIZONS,
+    P_MAX,
+    P_MIN,
+    ClaimType,
+    Direction,
+)
+
+
+def _word_count(text: str) -> int:
+    return len(text.split())
+
+
+class EvidenceItem(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal["technical", "fundamental", "news", "memory"]
+    description: str = Field(..., min_length=3)
+    source_ref: str = Field(..., min_length=1)
+
+    @field_validator("description")
+    @classmethod
+    def _max_40_words(cls, v: str) -> str:
+        if _word_count(v) > 40:
+            raise ValueError("evidence description must be <= 40 words")
+        return v
+
+
+class ClaimSpec(BaseModel):
+    """The resolvable core of a prediction; also the synthesizer's alignment unit."""
+
+    model_config = ConfigDict(frozen=True)
+
+    claim_type: ClaimType
+    direction: Direction
+    threshold_pct: float
+    horizon_days: int
+
+    @field_validator("horizon_days")
+    @classmethod
+    def _allowed_horizon(cls, v: int) -> int:
+        if v not in ALLOWED_HORIZONS:
+            raise ValueError(f"horizon_days must be one of {ALLOWED_HORIZONS}")
+        return v
+
+
+class PredictionDraft(BaseModel):
+    """Agent-emitted prediction, before system auto-fill."""
+
+    ticker: str
+    claim_type: ClaimType
+    direction: Direction
+    threshold_pct: float
+    horizon_days: int
+    probability: float
+    evidence: list[EvidenceItem] = Field(..., min_length=2, max_length=6)
+    reasoning_summary: str
+
+    @field_validator("horizon_days")
+    @classmethod
+    def _allowed_horizon(cls, v: int) -> int:
+        if v not in ALLOWED_HORIZONS:
+            raise ValueError(f"horizon_days must be one of {ALLOWED_HORIZONS}")
+        return v
+
+    @field_validator("probability")
+    @classmethod
+    def _bounded_probability(cls, v: float) -> float:
+        if not (P_MIN <= v <= P_MAX):
+            raise ValueError(f"probability must be in [{P_MIN}, {P_MAX}] (FR-PRED-3)")
+        return v
+
+    @field_validator("reasoning_summary")
+    @classmethod
+    def _max_120_words(cls, v: str) -> str:
+        if _word_count(v) > 120:
+            raise ValueError("reasoning_summary must be <= 120 words")
+        return v
+
+    @property
+    def claim(self) -> ClaimSpec:
+        return ClaimSpec(
+            claim_type=self.claim_type,
+            direction=self.direction,
+            threshold_pct=self.threshold_pct,
+            horizon_days=self.horizon_days,
+        )
+
+
+class Prediction(PredictionDraft):
+    """Fully-promoted prediction as committed to the ledger (FR-PRED-1)."""
+
+    reference_close: float
+    agent_id: str
+    prompt_version: str
+    session_id: UUID
+    as_of: date
+    p_initial: float | None = None  # FR-DEBATE-5
+    reflections_used: list[UUID] = Field(default_factory=list)
+    weights_snapshot: dict[str, float] | None = None  # house only (FR-IMPROVE-4)
+    fabrication_flag: bool = False
+
+
+class Proposal(BaseModel):
+    """PROPOSE stage output (FR-DEBATE-2)."""
+
+    draft: PredictionDraft
+    thesis: str
+    reflection_note: str | None = None  # FR-AGENT-4: did retrieved reflections move the estimate?
+
+    @field_validator("thesis")
+    @classmethod
+    def _max_200_words(cls, v: str) -> str:
+        if _word_count(v) > 200:
+            raise ValueError("thesis must be <= 200 words")
+        return v
+
+
+class Rebuttal(BaseModel):
+    """REBUT stage output, one per peer (FR-DEBATE-3)."""
+
+    target_agent: str
+    target_evidence_ref: str
+    attack: str
+    severity: int = Field(..., ge=1, le=5)
+
+    @field_validator("attack")
+    @classmethod
+    def _max_80_words(cls, v: str) -> str:
+        if _word_count(v) > 80:
+            raise ValueError("attack must be <= 80 words")
+        return v
+
+
+class RebuttalBundle(BaseModel):
+    """All rebuttals authored by one agent in one debate."""
+
+    rebuttals: list[Rebuttal] = Field(..., min_length=1, max_length=2)
+
+
+class RebuttalResponse(BaseModel):
+    target_agent: str
+    accepted: bool
+    justification: str
+
+
+class Revision(BaseModel):
+    """REVISE & COMMIT stage output (FR-DEBATE-4)."""
+
+    final: PredictionDraft
+    responses: list[RebuttalResponse]
+    revision_note: str
+
+
+class RubricItem(BaseModel):
+    score: int = Field(..., ge=0, le=5)
+    justification: str
+
+
+class AgentRubric(BaseModel):
+    """Critic's five-dimension scorecard for one analyst (FR-CRITIC-1)."""
+
+    evidence_grounding: RubricItem
+    logical_coherence: RubricItem
+    rebuttal_quality: RubricItem
+    intellectual_honesty: RubricItem
+    calibration_discipline: RubricItem
+
+    def composite(self, weights: dict[str, float] | None = None) -> float:
+        dims = {
+            "evidence_grounding": self.evidence_grounding.score,
+            "logical_coherence": self.logical_coherence.score,
+            "rebuttal_quality": self.rebuttal_quality.score,
+            "intellectual_honesty": self.intellectual_honesty.score,
+            "calibration_discipline": self.calibration_discipline.score,
+        }
+        w = dict.fromkeys(dims, 1.0) | (weights or {})
+        total_w = sum(w[k] for k in dims)
+        return sum(dims[k] * w[k] for k in dims) / total_w
+
+
+class CriticOutput(BaseModel):
+    """Critic's full output for one debate: rubric per analyst."""
+
+    scores: dict[str, AgentRubric]
+
+
+class HouseView(BaseModel):
+    """Synthesizer output (FR-SYNTH-1/2)."""
+
+    claim: ClaimSpec
+    probability: float
+    weights: dict[str, float]
+    aligned_probabilities: dict[str, float]
+    memo: str | None = None
+
+
+class AlignmentAnswer(BaseModel):
+    """A non-aligned agent's probability for the designated house claim (FR-SYNTH-2)."""
+
+    probability: float = Field(..., ge=P_MIN, le=P_MAX)
+
+
+class StageError(BaseModel):
+    stage: str
+    agent_id: str | None = None
+    error: str

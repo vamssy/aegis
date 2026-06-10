@@ -1,0 +1,40 @@
+# FR-OPS-1: live schedule. Inert until the repo variable AEGIS_LIVE_ENABLED is "true"
+# and AEGIS_API_URL / AEGIS_SERVICE_TOKEN are configured.
+name: Live session
+
+on:
+  schedule:
+    - cron: "30 21 * * 1-5"   # session run, after NYSE close
+    - cron: "0 2 * * 2-6"     # resolution + scoring
+    - cron: "0 3 * * 2-6"     # reflections
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "session | resolve | reflect"
+        required: true
+        default: "session"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    if: vars.AEGIS_LIVE_ENABLED == 'true'
+    steps:
+      - name: Determine kind
+        id: kind
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "kind=${{ github.event.inputs.kind }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "30 21 * * 1-5" ]; then
+            echo "kind=session" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 2 * * 2-6" ]; then
+            echo "kind=resolve" >> "$GITHUB_OUTPUT"
+          else
+            echo "kind=reflect" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Trigger run
+        run: |
+          curl --fail -X POST \
+            -H "Authorization: Bearer ${{ secrets.AEGIS_SERVICE_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d '{"experiment_id": "live"}' \
+            "${{ vars.AEGIS_API_URL }}/runs/${{ steps.kind.outputs.kind }}"

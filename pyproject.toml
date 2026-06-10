@@ -1,0 +1,85 @@
+[project]
+name = "aegis"
+version = "0.1.0"
+description = "Aegis — a self-improving multi-agent trading research platform. Agents that keep score."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Vamshi", email = "vamshidharraparthi@gmail.com" }]
+dependencies = [
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "pyarrow>=16.0",
+    "yfinance>=0.2.40",
+    "pandas-market-calendars>=4.4",
+    "langgraph>=0.2.50",
+    "anthropic>=0.40",
+    "psycopg[binary,pool]>=3.2",
+    "pgvector>=0.3",
+    "typer>=0.12",
+    "fastapi>=0.111",
+    "uvicorn>=0.30",
+    "structlog>=24.1",
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+    "scipy>=1.13",
+]
+
+[project.optional-dependencies]
+embed = ["fastembed>=0.3"]
+trace = ["langfuse>=2.30"]
+
+[project.scripts]
+aegis = "aegis.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "types-pyyaml",
+    "freezegun>=1.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["apps/engine/aegis"]
+
+[tool.uv]
+package = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+markers = [
+    "db: requires a running postgres (docker compose up db)",
+    "network: requires outbound network access",
+    "anthropic: requires ANTHROPIC_API_KEY",
+    "fastembed: requires the fastembed extra and model download",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["apps/engine"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "apps/engine"
+packages = ["aegis"]
+strict_optional = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = false
+ignore_missing_imports = true

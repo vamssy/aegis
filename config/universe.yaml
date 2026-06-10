@@ -1,0 +1,31 @@
+# FR-DATA-1: fixed, configurable universe. 20 US large-caps spanning sectors.
+universe: sp20
+tickers:
+  - { symbol: AAPL,  sector: technology,        aliases: ["Apple", "Apple Inc"] }
+  - { symbol: MSFT,  sector: technology,        aliases: ["Microsoft"] }
+  - { symbol: NVDA,  sector: technology,        aliases: ["Nvidia", "NVIDIA"] }
+  - { symbol: GOOGL, sector: communication,     aliases: ["Google", "Alphabet"] }
+  - { symbol: AMZN,  sector: consumer_cyclical, aliases: ["Amazon"] }
+  - { symbol: META,  sector: communication,     aliases: ["Meta", "Facebook"] }
+  - { symbol: TSLA,  sector: consumer_cyclical, aliases: ["Tesla"] }
+  - { symbol: JPM,   sector: financials,        aliases: ["JPMorgan", "JP Morgan", "JPMorgan Chase"] }
+  - { symbol: V,     sector: financials,        aliases: ["Visa"] }
+  - { symbol: UNH,   sector: healthcare,        aliases: ["UnitedHealth", "United Health"] }
+  - { symbol: JNJ,   sector: healthcare,        aliases: ["Johnson & Johnson", "J&J"] }
+  - { symbol: XOM,   sector: energy,            aliases: ["Exxon", "ExxonMobil", "Exxon Mobil"] }
+  - { symbol: CVX,   sector: energy,            aliases: ["Chevron"] }
+  - { symbol: PG,    sector: consumer_staples,  aliases: ["Procter & Gamble", "P&G"] }
+  - { symbol: KO,    sector: consumer_staples,  aliases: ["Coca-Cola", "Coca Cola", "Coke"] }
+  - { symbol: HD,    sector: consumer_cyclical, aliases: ["Home Depot"] }
+  - { symbol: CAT,   sector: industrials,       aliases: ["Caterpillar"] }
+  - { symbol: BA,    sector: industrials,       aliases: ["Boeing"] }
+  - { symbol: DIS,   sector: communication,     aliases: ["Disney", "Walt Disney"] }
+  - { symbol: NFLX,  sector: communication,     aliases: ["Netflix"] }
+
+# FR-DATA-7: deterministic interestingness screen
+shortlist_k: 5
+screen_weights:
+  abs_return_1d: 1.0
+  volume_zscore: 1.0
+  news_volume: 1.0
+  extreme_52w_proximity: 1.0

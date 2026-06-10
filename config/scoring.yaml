@@ -1,0 +1,29 @@
+# FR-SCORE-1 / §13
+windows:
+  rolling: [30, 60, 90]          # count-based resolved-prediction windows
+  headline: 30
+calibration:
+  n_bins: 9                      # [0.05–0.15) ... [0.85–0.95]
+  p_min: 0.05
+  p_max: 0.95
+bootstrap:
+  resamples: 1000
+  alpha: 0.10                    # 90% CI
+  seed: 42
+synthesizer:
+  epsilon: 0.05                  # w_i = 1 / (rolling_brier_i + eps)
+  weight_window: 60              # last 60 resolved predictions
+  cold_start_min_n: 20           # equal weights below this
+critic_rubric_weights:           # FR-CRITIC-2: default equal
+  evidence_grounding: 1.0
+  logical_coherence: 1.0
+  rebuttal_quality: 1.0
+  intellectual_honesty: 1.0
+  calibration_discipline: 1.0
+reflection:
+  surprise_abs_error: 0.40       # |p - o| >= this -> "surprise"
+  vindication_abs_error: 0.10    # |p - o| <= this with extreme p -> "vindication"
+  vindication_extreme_p: 0.75    # p >= this or <= 1-this counts as extreme
+  nightly_cap: 10
+  retrieve_k: 3
+min_n_display: 30                # FR-SCORE-2: below this, "insufficient data"

@@ -1,0 +1,71 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: aegis
+      POSTGRES_PASSWORD: aegis
+      POSTGRES_DB: aegis
+    ports:
+      - "5434:5432"
+    volumes:
+      - aegis_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aegis -d aegis"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/engine/Dockerfile
+    command: ["aegis", "migrate"]
+    environment:
+      DATABASE_URL: postgresql://aegis:aegis@db:5432/aegis
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/engine/Dockerfile
+    command: ["uvicorn", "aegis.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://aegis:aegis@db:5432/aegis
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://aegis:aegis@db:5432/aegis
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  seed:
+    profiles: ["demo"]
+    build:
+      context: .
+      dockerfile: apps/engine/Dockerfile
+    command: ["aegis", "seed", "--days", "120", "--experiment", "demo-replay"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://aegis:aegis@db:5432/aegis
+      AEGIS_LLM_PROVIDER: mock
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  aegis_pgdata:
