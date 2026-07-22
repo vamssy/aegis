@@ -14,11 +14,17 @@ export function sql(): postgres.Sql {
   if (!client) {
     const dsn =
       process.env.DATABASE_URL ?? "postgresql://aegis:aegis@localhost:5434/aegis";
+    // Hosted Postgres (Neon, Supabase, Vercel Postgres) requires SSL; local
+    // Docker does not. Detect by host so the same code works in both places.
+    const isLocal = dsn.includes("localhost") || dsn.includes("127.0.0.1");
     client = postgres(dsn, {
-      max: 5,
-      idle_timeout: 30,
-      connect_timeout: 5,
+      // Serverless-friendly: small pool per function instance, no prepared
+      // statements (transaction-pooler endpoints don't support them).
+      max: 3,
+      idle_timeout: 20,
+      connect_timeout: 10,
       prepare: false,
+      ssl: isLocal ? false : "require",
     });
   }
   return client;
