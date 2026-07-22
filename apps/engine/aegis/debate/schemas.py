@@ -11,15 +11,28 @@ from datetime import date
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from aegis.core.types import (
+    AGENT_DISPLAY_NAMES,
     ALLOWED_HORIZONS,
     P_MAX,
     P_MIN,
     ClaimType,
     Direction,
 )
+
+_DISPLAY_TO_ID = {v.lower(): k for k, v in AGENT_DISPLAY_NAMES.items()}
+_RUBRIC_DIMS = frozenset(
+    {
+        "evidence_grounding",
+        "logical_coherence",
+        "rebuttal_quality",
+        "intellectual_honesty",
+        "calibration_discipline",
+    }
+)
+_AGENT_NAME_KEYS = ("agent_id", "agent", "analyst", "name", "id")
 
 
 def _word_count(text: str) -> int:
@@ -31,25 +44,53 @@ def _word_count(text: str) -> int:
 # would otherwise be dropped. Anthropic/mock already emit canonical values, so
 # these are no-ops there.
 _DIRECTION_ALIASES = {
-    "up": "above", "long": "above", "bullish": "above", "higher": "above",
-    "rise": "above", "gain": "above", "over": "above", "greater": "above",
-    "down": "below", "short": "below", "bearish": "below", "lower": "below",
-    "fall": "below", "drop": "below", "under": "below", "less": "below",
+    "up": "above",
+    "long": "above",
+    "bullish": "above",
+    "higher": "above",
+    "rise": "above",
+    "gain": "above",
+    "over": "above",
+    "greater": "above",
+    "down": "below",
+    "short": "below",
+    "bearish": "below",
+    "lower": "below",
+    "fall": "below",
+    "drop": "below",
+    "under": "below",
+    "less": "below",
 }
 _CLAIM_TYPE_ALIASES = {
-    "price": "CLOSE_VS_REFERENCE", "close": "CLOSE_VS_REFERENCE",
-    "close_vs_reference": "CLOSE_VS_REFERENCE", "level": "CLOSE_VS_REFERENCE",
-    "touch": "TOUCH_WITHIN_HORIZON", "touch_within_horizon": "TOUCH_WITHIN_HORIZON",
-    "intraday": "TOUCH_WITHIN_HORIZON", "any_day": "TOUCH_WITHIN_HORIZON",
+    "price": "CLOSE_VS_REFERENCE",
+    "close": "CLOSE_VS_REFERENCE",
+    "close_vs_reference": "CLOSE_VS_REFERENCE",
+    "level": "CLOSE_VS_REFERENCE",
+    "touch": "TOUCH_WITHIN_HORIZON",
+    "touch_within_horizon": "TOUCH_WITHIN_HORIZON",
+    "intraday": "TOUCH_WITHIN_HORIZON",
+    "any_day": "TOUCH_WITHIN_HORIZON",
 }
 _EVIDENCE_KIND_ALIASES = {
-    "fundamentals": "fundamental", "financials": "fundamental",
-    "earnings": "fundamental", "earnings_history": "fundamental",
-    "valuation": "fundamental", "peer_comparison": "fundamental",
-    "price": "technical", "indicator": "technical", "indicators": "technical",
-    "chart": "technical", "volume": "technical", "momentum": "technical",
-    "sentiment": "news", "headline": "news", "headlines": "news", "article": "news",
-    "reflection": "memory", "lesson": "memory", "past": "memory",
+    "fundamentals": "fundamental",
+    "financials": "fundamental",
+    "earnings": "fundamental",
+    "earnings_history": "fundamental",
+    "valuation": "fundamental",
+    "peer_comparison": "fundamental",
+    "price": "technical",
+    "indicator": "technical",
+    "indicators": "technical",
+    "chart": "technical",
+    "volume": "technical",
+    "momentum": "technical",
+    "sentiment": "news",
+    "headline": "news",
+    "headlines": "news",
+    "article": "news",
+    "reflection": "memory",
+    "lesson": "memory",
+    "past": "memory",
 }
 
 
@@ -121,9 +162,7 @@ class PredictionDraft(BaseModel):
     @field_validator("claim_type", mode="before")
     @classmethod
     def _normalize_claim_type(cls, v: object) -> object:
-        return _coerce(
-            v, _CLAIM_TYPE_ALIASES, {"CLOSE_VS_REFERENCE", "TOUCH_WITHIN_HORIZON"}
-        )
+        return _coerce(v, _CLAIM_TYPE_ALIASES, {"CLOSE_VS_REFERENCE", "TOUCH_WITHIN_HORIZON"})
 
     @field_validator("direction", mode="before")
     @classmethod
@@ -228,7 +267,15 @@ class Revision(BaseModel):
 
 class RubricItem(BaseModel):
     score: int = Field(..., ge=0, le=5)
-    justification: str
+    justification: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce(cls, data: object) -> object:
+        # Some models emit a bare number instead of {score, justification}.
+        if isinstance(data, (int, float)):
+            return {"score": int(round(data)), "justification": ""}
+        return data
 
 
 class AgentRubric(BaseModel):
@@ -257,6 +304,36 @@ class CriticOutput(BaseModel):
     """Critic's full output for one debate: rubric per analyst."""
 
     scores: dict[str, AgentRubric]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize(cls, data: object) -> object:
+        """Accept both {scores:{id:rubric}} and {critic_scores:[{agent,...dims}]}
+        (weaker/other models phrase it either way); key by canonical agent_id."""
+        if not isinstance(data, dict):
+            return data
+        raw = data.get("scores")
+        if raw is None:
+            raw = data.get("critic_scores") or data.get("agent_scores")
+        if raw is None:
+            return data
+        if isinstance(raw, list):
+            out: dict[str, dict] = {}
+            for item in raw:
+                if not isinstance(item, dict):
+                    continue
+                name = next((str(item[k]) for k in _AGENT_NAME_KEYS if k in item), None)
+                if name is None:
+                    continue
+                agent_id = _DISPLAY_TO_ID.get(name.lower(), name.lower())
+                rubric = item.get("rubric")
+                if not isinstance(rubric, dict):
+                    rubric = {k: v for k, v in item.items() if k in _RUBRIC_DIMS}
+                out[agent_id] = rubric
+            raw = out
+        elif isinstance(raw, dict):
+            raw = {_DISPLAY_TO_ID.get(k.lower(), k): v for k, v in raw.items()}
+        return {"scores": raw}
 
 
 class HouseView(BaseModel):

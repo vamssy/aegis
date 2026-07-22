@@ -68,6 +68,13 @@ REVISE_CONTRACT = (
     '(claim_type "CLOSE_VS_REFERENCE"/"TOUCH_WITHIN_HORIZON", direction "above"/"below", '
     'evidence kind "technical"/"fundamental"/"news"/"memory"). Output only the JSON.'
 )
+CRITIQUE_CONTRACT = (
+    "Score each analyst on the 5 rubric dimensions. Output ONE JSON object with EXACTLY "
+    'this shape: {"scores": {"<agent_id>": {"evidence_grounding": {"score": <0-5>, '
+    '"justification": "..."}, "logical_coherence": {...}, "rebuttal_quality": {...}, '
+    '"intellectual_honesty": {...}, "calibration_discipline": {...}}}}. Use the analyst\'s '
+    "agent_id (technical, fundamental, sentiment) as each key. Output only the JSON object."
+)
 
 
 def _merge_dicts(a: dict | None, b: dict | None) -> dict:
@@ -430,6 +437,7 @@ async def critique(state: DebateState, config: RunnableConfig) -> dict[str, Any]
             "task": "critique",
             "ticker": _display_ticker(deps, state["ticker"]),
             "transcript": transcript,
+            "instructions": CRITIQUE_CONTRACT,
         },
     )
 
