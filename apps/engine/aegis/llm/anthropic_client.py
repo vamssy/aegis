@@ -15,6 +15,22 @@ from aegis.llm.base import (
     ToolUseBlock,
 )
 
+# Current-generation models removed the sampling parameters (temperature/top_p/
+# top_k) — sending temperature to any of these returns a 400. Older models
+# (Sonnet 4.6, Opus 4.6, Haiku 4.5) still accept it. We match on ID prefix so a
+# dated snapshot like claude-haiku-4-5-20251001 resolves correctly.
+_MODELS_REJECTING_TEMPERATURE: tuple[str, ...] = (
+    "claude-opus-4-8",
+    "claude-opus-4-7",
+    "claude-sonnet-5",
+    "claude-fable-5",
+    "claude-mythos-5",
+)
+
+
+def _accepts_temperature(model: str) -> bool:
+    return not any(model.startswith(prefix) for prefix in _MODELS_REJECTING_TEMPERATURE)
+
 
 class AnthropicClient:
     def __init__(self, api_key: str, langfuse_enabled: bool = False) -> None:
@@ -57,10 +73,12 @@ class AnthropicClient:
             "model": req.model,
             "system": req.system,
             "messages": self._to_api_messages(req),
-            "temperature": req.temperature,
             "max_tokens": req.max_tokens,
             "metadata": {"user_id": f"aegis:{req.meta.experiment_id}"},
         }
+        # Only send temperature to models that still accept it (see note above).
+        if _accepts_temperature(req.model):
+            kwargs["temperature"] = req.temperature
         if req.tools:
             kwargs["tools"] = [
                 {"name": t.name, "description": t.description, "input_schema": t.input_schema}
