@@ -41,8 +41,33 @@ from aegis.llm.budget import CostTracker
 
 log = structlog.get_logger()
 
-STAGE_TIMEOUT_SECONDS = 60.0
+STAGE_TIMEOUT_SECONDS = 90.0
 STAGE_RETRIES = 1  # FR-DEBATE-6: one retry per stage
+
+# Explicit output contract — weaker OSS models need the exact allowed values
+# spelled out, not just a type name (FR-PRED-1 repair handles the rest).
+PROPOSE_CONTRACT = (
+    "Use your tools (max 6 calls), check your reflections, then output ONE JSON object "
+    "with keys draft, thesis, reflection_note (reflection_note may be null). "
+    "The draft object MUST use these EXACT values:\n"
+    '  "ticker": the ticker string\n'
+    '  "claim_type": exactly "CLOSE_VS_REFERENCE" or "TOUCH_WITHIN_HORIZON"\n'
+    '  "direction": exactly "above" or "below"\n'
+    '  "threshold_pct": a number like 2.0 (percent move vs reference close)\n'
+    '  "horizon_days": exactly one of 3, 5, 10, 21\n'
+    '  "probability": a number between 0.05 and 0.95\n'
+    '  "evidence": a list of 2-6 objects, each {"kind","description","source_ref"} '
+    'where kind is exactly "technical", "fundamental", "news", or "memory"\n'
+    '  "reasoning_summary": <=120 words\n'
+    "Output only the JSON object, no prose before or after."
+)
+REVISE_CONTRACT = (
+    "Accept or reject each attack with one sentence, then commit your final prediction. "
+    "Output ONE JSON object {final, responses, revision_note}. The final object uses the "
+    "same EXACT field values as the propose contract "
+    '(claim_type "CLOSE_VS_REFERENCE"/"TOUCH_WITHIN_HORIZON", direction "above"/"below", '
+    'evidence kind "technical"/"fundamental"/"news"/"memory"). Output only the JSON.'
+)
 
 
 def _merge_dicts(a: dict | None, b: dict | None) -> dict:
@@ -178,10 +203,7 @@ def make_propose_node(agent_id: str):
                 "ticker": _display_ticker(deps, state["ticker"]),
                 "as_of": state["as_of"],
                 "reference_close": state["reference_close"],
-                "instructions": (
-                    "Use your tools (max 6 calls), check your reflections, then output "
-                    "a JSON Proposal: {draft: PredictionDraft, thesis, reflection_note}."
-                ),
+                "instructions": PROPOSE_CONTRACT,
             },
         )
 
@@ -320,10 +342,7 @@ def make_revise_node(agent_id: str):
                 "as_of": state["as_of"],
                 "proposal": record["proposal"],
                 "attacks": attacks,
-                "instructions": (
-                    "Accept or reject each attack with one sentence, then commit your "
-                    "final prediction. Output JSON {final, responses, revision_note}."
-                ),
+                "instructions": REVISE_CONTRACT,
             },
         )
 

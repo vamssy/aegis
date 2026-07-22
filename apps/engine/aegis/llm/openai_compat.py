@@ -8,6 +8,7 @@ loop the runner drives."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 from typing import Any
 
@@ -49,9 +50,14 @@ def _to_openai_messages(req: LLMRequest) -> list[dict[str, Any]]:
                         }
                     )
             assistant: dict[str, Any] = {"role": "assistant"}
-            assistant["content"] = "\n".join(text_parts) if text_parts else None
             if tool_calls:
+                # Mistral (and some other NIMs) reject an assistant message with
+                # BOTH content and tool_calls — the tool call is what drives the
+                # loop, so drop any accompanying reasoning text.
                 assistant["tool_calls"] = tool_calls
+                assistant["content"] = None
+            else:
+                assistant["content"] = "\n".join(text_parts)
             messages.append(assistant)
         else:  # user turn: plain text and/or tool results
             tool_results = [b for b in m.content if isinstance(b, ToolResultBlock)]
@@ -124,17 +130,21 @@ class OpenAICompatibleClient:
         self,
         api_key: str,
         base_url: str = NVIDIA_BASE_URL,
-        max_retries: int = 4,
+        max_retries: int = 6,
         timeout: float = 90.0,
+        max_concurrency: int = 2,
     ) -> None:
         from openai import AsyncOpenAI
 
         self._client = AsyncOpenAI(
             api_key=api_key,
             base_url=base_url,
-            max_retries=max_retries,  # backs off on 429s (free tiers rate-limit)
+            max_retries=max_retries,  # SDK backs off on 429s (free tiers rate-limit)
             timeout=timeout,
         )
+        # Global cap so the debate fan-out (3 analysts × K debates, each a tool
+        # loop) doesn't burst past the free tier's rate limit.
+        self._sem = asyncio.Semaphore(max_concurrency)
 
     async def complete(self, req: LLMRequest) -> LLMResponse:
         kwargs: dict[str, Any] = {
@@ -145,5 +155,6 @@ class OpenAICompatibleClient:
         }
         if req.tools:
             kwargs["tools"] = _to_openai_tools(req)
-        resp = await self._client.chat.completions.create(**kwargs)
+        async with self._sem:
+            resp = await self._client.chat.completions.create(**kwargs)
         return parse_openai_response(resp.choices[0], resp.usage, resp.model or req.model)

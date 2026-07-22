@@ -26,12 +26,59 @@ def _word_count(text: str) -> int:
     return len(text.split())
 
 
+# Tolerant coercion of near-miss enum values from weaker OSS models (e.g. NVIDIA
+# free tier). Canonical values are always stored; this only rescues synonyms that
+# would otherwise be dropped. Anthropic/mock already emit canonical values, so
+# these are no-ops there.
+_DIRECTION_ALIASES = {
+    "up": "above", "long": "above", "bullish": "above", "higher": "above",
+    "rise": "above", "gain": "above", "over": "above", "greater": "above",
+    "down": "below", "short": "below", "bearish": "below", "lower": "below",
+    "fall": "below", "drop": "below", "under": "below", "less": "below",
+}
+_CLAIM_TYPE_ALIASES = {
+    "price": "CLOSE_VS_REFERENCE", "close": "CLOSE_VS_REFERENCE",
+    "close_vs_reference": "CLOSE_VS_REFERENCE", "level": "CLOSE_VS_REFERENCE",
+    "touch": "TOUCH_WITHIN_HORIZON", "touch_within_horizon": "TOUCH_WITHIN_HORIZON",
+    "intraday": "TOUCH_WITHIN_HORIZON", "any_day": "TOUCH_WITHIN_HORIZON",
+}
+_EVIDENCE_KIND_ALIASES = {
+    "fundamentals": "fundamental", "financials": "fundamental",
+    "earnings": "fundamental", "earnings_history": "fundamental",
+    "valuation": "fundamental", "peer_comparison": "fundamental",
+    "price": "technical", "indicator": "technical", "indicators": "technical",
+    "chart": "technical", "volume": "technical", "momentum": "technical",
+    "sentiment": "news", "headline": "news", "headlines": "news", "article": "news",
+    "reflection": "memory", "lesson": "memory", "past": "memory",
+}
+
+
+def _coerce(value: object, aliases: dict[str, str], canonical: set[str]) -> object:
+    if isinstance(value, str):
+        v = value.strip()
+        if v in canonical:
+            return v
+        low = v.lower()
+        if low in aliases:
+            return aliases[low]
+        # last resort: a partial match ("above +2%" -> "above")
+        for key, target in aliases.items():
+            if key in low and target not in aliases:  # avoid alias-of-alias loops
+                return target
+    return value
+
+
 class EvidenceItem(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     kind: Literal["technical", "fundamental", "news", "memory"]
     description: str = Field(..., min_length=3)
     source_ref: str = Field(..., min_length=1)
+
+    @field_validator("kind", mode="before")
+    @classmethod
+    def _normalize_kind(cls, v: object) -> object:
+        return _coerce(v, _EVIDENCE_KIND_ALIASES, {"technical", "fundamental", "news", "memory"})
 
     @field_validator("description")
     @classmethod
@@ -70,6 +117,18 @@ class PredictionDraft(BaseModel):
     probability: float
     evidence: list[EvidenceItem] = Field(..., min_length=2, max_length=6)
     reasoning_summary: str
+
+    @field_validator("claim_type", mode="before")
+    @classmethod
+    def _normalize_claim_type(cls, v: object) -> object:
+        return _coerce(
+            v, _CLAIM_TYPE_ALIASES, {"CLOSE_VS_REFERENCE", "TOUCH_WITHIN_HORIZON"}
+        )
+
+    @field_validator("direction", mode="before")
+    @classmethod
+    def _normalize_direction(cls, v: object) -> object:
+        return _coerce(v, _DIRECTION_ALIASES, {"above", "below"})
 
     @field_validator("horizon_days")
     @classmethod

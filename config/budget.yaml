@@ -7,11 +7,12 @@ models:
 # NVIDIA build.nvidia.com free endpoint (AEGIS_LLM_PROVIDER=nvidia).
 # All must support OpenAI-style tool calling — the analysts fetch data via tools.
 nvidia_models:
-  analyst: meta/llama-3.3-70b-instruct                     # explicit function-calling
-  critic: nvidia/llama-3.3-nemotron-super-49b-v1.5         # reasoning-tuned judge (>= judged)
-  narrative: meta/llama-3.1-8b-instruct                    # fast/free for memos
-  # Flagship upgrade (slower + harder rate limits on free tier):
-  #   analyst/critic: nvidia/nemotron-3-ultra-550b-a55b
+  # Chosen empirically: fast + reliable OpenAI-style tool calling on the free tier.
+  # (llama-3.3-70b is capacity-constrained/times out; big reasoning models are too
+  #  slow or don't tool-call cleanly.)
+  analyst: mistralai/mistral-nemotron        # 0.6s, built for function calling
+  critic: openai/gpt-oss-20b                 # 1.9s reasoning judge (>= judged)
+  narrative: meta/llama-3.1-8b-instruct      # 0.8s, fast/free for memos
 
 temperatures:
   propose: 0.3
