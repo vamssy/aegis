@@ -4,6 +4,13 @@ models:
   critic: claude-opus-4-8          # judge >= judged (FR-CRITIC-3)
   narrative: claude-haiku-4-5-20251001
 
+# NVIDIA build.nvidia.com free endpoint (AEGIS_LLM_PROVIDER=nvidia).
+# All must support OpenAI-style tool calling — the analysts fetch data via tools.
+nvidia_models:
+  analyst: meta/llama-3.3-70b-instruct
+  critic: nvidia/llama-3.1-nemotron-70b-instruct   # judge >= judged
+  narrative: meta/llama-3.1-8b-instruct
+
 temperatures:
   propose: 0.3
   rebut: 0.5

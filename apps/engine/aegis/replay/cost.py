@@ -25,8 +25,11 @@ class CostProjection:
         return self.est_usd > 0
 
     def summary(self) -> str:
-        if self.provider == "mock":
-            return f"{self.days} days × {self.debates_per_day} debates — $0.00 (mock provider)"
+        if self.est_usd == 0:
+            return (
+                f"{self.days} days × {self.debates_per_day} debates — "
+                f"$0.00 ({self.provider} provider)"
+            )
         return (
             f"{self.days} days × {self.debates_per_day} debates ≈ "
             f"{self.est_tokens_in / 1e6:.1f}M in / {self.est_tokens_out / 1e6:.1f}M out tokens "
@@ -41,7 +44,8 @@ def project(
     provider: str,
     measured_tokens: tuple[int, int] | None = None,
 ) -> CostProjection:
-    if provider == "mock":
+    # Only paid providers project a non-zero cost; mock and NVIDIA free tier are $0.
+    if provider != "anthropic":
         return CostProjection(n_days, debates_per_day, 0, 0, 0.0, provider)
     tokens_in_per, tokens_out_per = measured_tokens or (
         DEFAULT_TOKENS_IN_PER_DEBATE,

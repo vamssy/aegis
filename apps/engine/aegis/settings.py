@@ -16,8 +16,12 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     database_url: str = "postgresql://aegis:aegis@localhost:5434/aegis"
-    aegis_llm_provider: Literal["mock", "anthropic"] = "mock"
+    aegis_llm_provider: Literal["mock", "anthropic", "nvidia"] = "mock"
     anthropic_api_key: str | None = None
+    nvidia_api_key: str | None = None
+    # Optional override for any OpenAI-compatible endpoint (OpenRouter, Groq, vLLM…).
+    # Defaults to NVIDIA's base URL when the provider is "nvidia".
+    aegis_llm_base_url: str | None = None
     finnhub_api_key: str | None = None
     fmp_api_key: str | None = None
     aegis_embedder: Literal["hash", "fastembed"] = "hash"

@@ -16,6 +16,7 @@ dependencies = [
     "pandas-market-calendars>=4.4",
     "langgraph>=0.2.50",
     "anthropic>=0.40",
+    "openai>=1.40",
     "psycopg[binary,pool]>=3.2",
     "pgvector>=0.3",
     "typer>=0.12",
