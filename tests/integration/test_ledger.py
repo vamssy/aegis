@@ -87,7 +87,7 @@ def test_prompt_version_idempotent(repos: Repos) -> None:
 def test_predictions_append_only_at_db_level(repos: Repos, experiment_id: str) -> None:
     """Adversarial: the application role must not be able to UPDATE/DELETE the ledger."""
     _, _, prediction_id = _make_prediction(repos, experiment_id)
-    app_dsn = DSN.replace("aegis:aegis@", "aegis_app:aegis_app@")
+    app_dsn = DSN.replace("aegis:aegis@", "aegis_app:Aegis_App_9x7Kq2v@")
     with psycopg.connect(app_dsn) as conn, conn.cursor() as cur:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             cur.execute("update predictions set probability = 0.95 where id = %s", (prediction_id,))

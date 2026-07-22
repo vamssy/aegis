@@ -205,11 +205,17 @@ select id, kind, experiment_id, status, detail, tokens_in, tokens_out,
        cost_usd, started_at, finished_at
 from runs;
 
--- Read-only public access (Supabase anon role; harmless locally)
-grant select on
-  v_experiments, v_scoreboard, v_improvement_series, v_agent_windows,
-  v_sessions, v_session_debates, v_debate_transcript, v_agent_calls,
-  v_persuadability, v_process_outcome_points, v_research_metrics,
-  v_prompt_versions, v_reflections_feed, v_evolution_reports,
-  v_debate_events, v_runs_recent
-to anon;
+-- Read-only public access (Supabase anon role; skipped where anon is absent)
+do $$
+begin
+  grant select on
+    v_experiments, v_scoreboard, v_improvement_series, v_agent_windows,
+    v_sessions, v_session_debates, v_debate_transcript, v_agent_calls,
+    v_persuadability, v_process_outcome_points, v_research_metrics,
+    v_prompt_versions, v_reflections_feed, v_evolution_reports,
+    v_debate_events, v_runs_recent
+  to anon;
+exception when others then
+  raise notice 'skipping anon view grants (managed Postgres?): %', sqlerrm;
+end
+$$;

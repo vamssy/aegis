@@ -26,5 +26,11 @@ create table evolution_reports (
   created_at    timestamptz not null default now()
 );
 
-grant select, insert, update, delete on research_metrics to aegis_app;
-grant select, insert, update on evolution_reports to aegis_app;
+do $$
+begin
+  grant select, insert, update, delete on research_metrics to aegis_app;
+  grant select, insert, update on evolution_reports to aegis_app;
+exception when others then
+  raise notice 'skipping research grants (managed Postgres?): %', sqlerrm;
+end
+$$;
